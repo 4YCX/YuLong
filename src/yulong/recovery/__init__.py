@@ -316,7 +316,7 @@ def apply(db, pid, approve=False, reconcile=False, cancel=False):
             raise Error("MIGRATION_BLOCKED", reason=ex.code, plan_id=pid) from None
 
 
-def resume(db, pid, approve):
+def resume(db, pid, approve, *, attempt_id=None):
     check(approve, "APPROVAL_REQUIRED")
     p = show(db, pid)
     check(p["status"] == "ready", "MIGRATION_BLOCKED")
@@ -336,7 +336,12 @@ def resume(db, pid, approve):
         path=entry["target_path"],
     )
     return execution.start(
-        db, p["experiment_id"], b["id"], "migration-" + pid, recovery
+        db,
+        p["experiment_id"],
+        b["id"],
+        "migration-" + pid,
+        recovery,
+        attempt_id=attempt_id,
     )
 
 

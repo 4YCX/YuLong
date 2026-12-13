@@ -35,10 +35,17 @@ def remote(db, r, action, **kw):
 def unknown(db, r, code):
     with db.tx():
         if db.get("run", r["id"])["execution_state"] not in TERMINAL:
-            db.change("run", r["id"], observation="unknown", error_code=code)
+            current = db.get("run", r["id"])
+            if current["last_observed_at"] == r["last_observed_at"] and (
+                current["observation"],
+                current["error_code"],
+            ) != ("unknown", code):
+                db.change("run", r["id"], observation="unknown", error_code=code)
 
 
-def start(db, eid, bid, request_id=None, recovery=None):
+def start(
+    db, eid, bid, request_id=None, recovery=None, *, snapshot_id=None, attempt_id=None
+):
     exp = db.get("experiment", eid)
     spec = json.loads(exp["spec"])
     key = label(request_id) if request_id else uid()
@@ -51,7 +58,7 @@ def start(db, eid, bid, request_id=None, recovery=None):
             "REQUEST_CONFLICT",
         )
         return refresh(db, old[0]["id"])
-    sid = recovery["snapshot_id"] if recovery else exp["snapshot_id"]
+    sid = recovery["snapshot_id"] if recovery else (snapshot_id or exp["snapshot_id"])
     b, s, env, _ = bindings.validate(db, sid)
     check(b["id"] == bid and b["resource_id"], "WORKSPACE_CONFLICT")
     inputs = {}
@@ -72,7 +79,10 @@ def start(db, eid, bid, request_id=None, recovery=None):
             for arg in spec["checkpoint"]["resume_argv"]
         ]
     command = [env["python_path"], "-B", "-u", *argv[1:]]
+    from yulong.orchestration.controller import guard
+
     with db.tx():
+        guard(db, attempt_id, eid, b["resource_id"], key)
         existing = db.rows("SELECT id FROM run WHERE request_id=?", key)
         check(
             not existing,

@@ -133,8 +133,9 @@ def mark(db, ref, state):
 def configure(groups, commands):
     c = commands(
         groups.add_parser("resource"),
-        "add list show inspect refresh history mark-released retire",
+        "add list show inspect refresh history mark-released retire capacity",
     )
+    c["capacity"].add_argument("--slots", type=int, required=True)
     p = c["add"]
     p.add_argument("--alias", required=True)
     for k in ("ssh-alias", "host", "user", "instance", "identity-file"):
@@ -166,6 +167,10 @@ def execute(db, a):
             "SELECT id,alias,provider,lifecycle,connectivity,last_probe_at FROM resource"
         )
     r = db.get("resource", a.ref)
+    if a.action == "capacity":
+        from yulong.orchestration.queue import capacity
+
+        return capacity(db, r["id"], a.slots)
     if a.action == "history":
         return db.rows("SELECT * FROM event WHERE entity_id=? ORDER BY rowid", r["id"])
     if a.action in ("mark-released", "retire"):

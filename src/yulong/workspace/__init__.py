@@ -23,6 +23,7 @@ def configure(groups, commands):
         run[name].add_argument("--task", required=True)
     for key in ("resource", "agent", "summary", "cwd", "resumed-from"):
         run["add"].add_argument("--" + key, required=key == "resource")
+    run["add"].add_argument("--slots", type=int, choices=range(65), default=0)
     run["add"].add_argument("--status", choices=RUN, default="running")
     run["update"].add_argument("id")
     run["update"].add_argument("--status", choices=RUN)
@@ -84,6 +85,7 @@ def execute(db, a):
             "run",
             task_id=a.task,
             resource_id=resource["id"],
+            declared_slots=a.slots,
             agent_label=label(a.agent) if a.agent else None,
             status=a.status,
             command_summary=label(a.summary) if a.summary else None,
