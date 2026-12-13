@@ -1,0 +1,386 @@
+{
+  "schema_version": 1,
+  "phase": "03",
+  "version": "0.0.3",
+  "baseline_commit": "88bfcf89dcf5ebb1fd9276417c3c80f4ac870f5a",
+  "tested_commit": "65afd9305e1df7e124d8a1c6dd53f38af97dd8d4",
+  "delivery_commit": "pending_report_commit_local_only",
+  "commit_scope": "所有功能代码与测试脚本在 tested_commit (65afd9305e1df7e124d8a1c6dd53f38af97dd8d4) 冻结；S6 仅以该提交构建独立 wheel、执行冷安装双机复跑并提交本报告与交付记录。尚未推送远端。",
+  "status": "PASS",
+  "summary": {
+    "PASS": 23,
+    "FAIL": 0,
+    "BLOCKED": 0,
+    "NOT_RUN": 1
+  },
+  "milestones": {
+    "S0": "5845b021ad0720492bf3ba27f3e74eeadfe63c7e",
+    "S1": "30539259035982c3bd687c700292645da1dbb0f5",
+    "S2": "a37ab2d6d89f5b2aad9820ceb3be67272a087a50",
+    "S3": "6665a720acf09f41b4576d22df3bff4e03ae8cf",
+    "S4": "a22bc1d1b89415988dc9fc129a9aa3f2174ae75c",
+    "S5": "65afd9305e1df7e124d8a1c6dd53f38af97dd8d4"
+  },
+  "package": {
+    "wheel_filename": "yulong_infra-0.0.3-py3-none-any.whl",
+    "wheel_bytes": 90664,
+    "wheel_sha256": "0d45d096ec3f978228f8fbc2957178d3633dbfff8255a20f289f42c1ffb9f6fe"
+  },
+  "test_results": [
+    {
+      "test_id": "P3-T01",
+      "name": "基线",
+      "evidence_type": "本机",
+      "status": "PASS",
+      "steps": "ruff check 与 format --check；源码 pytest -q；headless wheel 复跑 tests/unit 与 tests/integration",
+      "expected": "原 45 项回归全部通过，CLI JSON 兼容",
+      "actual": "源码 62/62 通过（55.67 s），headless wheel 62/62 通过（54.72 s），ruff 通过",
+      "evidence_ref": "yulong-phase03/s6-wheel-cli.xml",
+      "cleanup": "隔离临时目录，未触碰用户状态"
+    },
+    {
+      "test_id": "P3-T02",
+      "name": "DB 演进",
+      "evidence_type": "本机集成",
+      "status": "PASS",
+      "steps": "v1/v2→v3 升级、before-v3 WAL 备份验证、注错回滚、重复升级幂等、旧版拒绝 v3 与触发器护栏",
+      "expected": "保留旧 UUID、事件与 FK，不可变计划受保护",
+      "actual": "18 张旧表原值一致，FK 无异常，触发器拒绝越权更新与删除",
+      "evidence_ref": "tests/unit/test_workflows.py; tests/integration/test_workspace_v2.py",
+      "cleanup": "隔离 pytest tmp_path"
+    },
+    {
+      "test_id": "P3-T03",
+      "name": "DAG",
+      "evidence_type": "本机",
+      "status": "PASS",
+      "steps": "四节点菱形图 Kahn 拓扑排序，负例校验环路、自环、重复边、跨项目 ID 与超限规格",
+      "expected": "正确排序并拒绝非法图",
+      "actual": "菱形图稳定排序，所有负例返回结构化错误码",
+      "evidence_ref": "tests/unit/test_workflows.py",
+      "cleanup": "隔离 pytest tmp_path"
+    },
+    {
+      "test_id": "P3-T04",
+      "name": "计划版本",
+      "evidence_type": "本机",
+      "status": "PASS",
+      "steps": "修改已批准目标/容量/绑定，以旧摘要批准或执行",
+      "expected": "需要新摘要，旧批准拒绝派发",
+      "actual": "容量与快照变更均触发 PLAN_STALE，旧摘要被拒绝",
+      "evidence_ref": "tests/integration/test_controller.py; tests/integration/test_projection.py",
+      "cleanup": "隔离 pytest tmp_path"
+    },
+    {
+      "test_id": "P3-T05",
+      "name": "分配与容量",
+      "evidence_type": "本机集成",
+      "status": "PASS",
+      "steps": "双项目争抢同一 1 slot 资源、旧 CLI 直接启动冲突检测、手工 run declared_slots 记账",
+      "expected": "全局槽位不超配，边界清晰",
+      "actual": "第二项目等待 RESOURCE_CAPACITY，旧 CLI 在占用时被 guard 拒绝",
+      "evidence_ref": "tests/integration/test_controller.py",
+      "cleanup": "隔离 pytest tmp_path"
+    },
+    {
+      "test_id": "P3-T06",
+      "name": "依赖解锁",
+      "evidence_type": "本机集成 + 实机",
+      "status": "PASS",
+      "steps": "未完成、非零退出、未知观测、无进度退出 0 与人工门控未批准场景",
+      "expected": "下游保持阻塞，独立分支可推进",
+      "actual": "所有未满足前提均阻塞后继并保留明确 blocker，独立分支正常完成",
+      "evidence_ref": "tests/integration/test_controller.py; tests/e2e/queue_live.py",
+      "cleanup": "实机 UUID 目录已清理"
+    },
+    {
+      "test_id": "P3-T07",
+      "name": "并发调度",
+      "evidence_type": "实机",
+      "status": "PASS",
+      "steps": "两台独立实例各自 1 slot、workflow max_parallel=2 同时运行 BASELINE 与 METHOD",
+      "expected": "真实重叠并行，COMPARE 等待两者",
+      "actual": "S5 CLI 重叠 7.253 s、S5 GUI 重叠 7.323 s、S6 wheel GUI 重叠 7.115 s",
+      "evidence_ref": "yulong-phase03/s5-control; s5-final; s6-gui-live",
+      "cleanup": "实机 UUID 目录已清理并复核"
+    },
+    {
+      "test_id": "P3-T08",
+      "name": "启动幂等",
+      "evidence_type": "本机集成 + 实机",
+      "status": "PASS",
+      "steps": "双控制器竞态、GUI+CLI 并发 tick、按钮防重点击与丢弃 launch 回执",
+      "expected": "返回 CONTROLLER_BUSY 且同一节点仅一个 Run",
+      "actual": "S5/S6 均观测 CONTROLLER_BUSY 与单一 Run 对账恢复",
+      "evidence_ref": "tests/integration/test_controller.py; tests/e2e/desktop_live.py; queue_live.py",
+      "cleanup": "实机 UUID 目录已清理"
+    },
+    {
+      "test_id": "P3-T09",
+      "name": "崩溃恢复",
+      "evidence_type": "本机注错 + 实机",
+      "status": "PASS",
+      "steps": "在 intent、launch 回执与终态落库前注入中断或 SystemExit(73)，新进程 reconcile",
+      "expected": "先对账再调度，不重复启动或遗留锁",
+      "actual": "对账后延续唯一 attempt，终态保留并释放槽位",
+      "evidence_ref": "tests/integration/test_controller.py; tests/e2e/queue_live.py",
+      "cleanup": "实机 UUID 目录已清理"
+    },
+    {
+      "test_id": "P3-T10",
+      "name": "暂停恢复",
+      "evidence_type": "实机",
+      "status": "PASS",
+      "steps": "双机并行期间执行 workflow pause，确认活动 Run 继续后执行 continue",
+      "expected": "pause 阻止新派发而不杀活动 Run，continue 恢复调度",
+      "actual": "S5/S6 均在 pause 后观测到步数继续增长，continue 后后续正常解锁",
+      "evidence_ref": "tests/e2e/phase03.py; desktop_live.py; queue_live.py",
+      "cleanup": "实机 UUID 目录已清理"
+    },
+    {
+      "test_id": "P3-T11",
+      "name": "失败重试",
+      "evidence_type": "本机 + 实机",
+      "status": "PASS",
+      "steps": "上游真实退出 19，检查下游 review 阻塞与独立分支成功，执行 node-retry --approve",
+      "expected": "保留失败历史并创建 attempt_no=2 后成功解锁",
+      "actual": "queue_live.py 实测 first_exit=19，retry_exit=0，共 6 Run 13,951 ms",
+      "evidence_ref": "tests/e2e/queue_live.py (yulong-phase03/s5-fault)",
+      "cleanup": "实机 UUID 目录已清理"
+    },
+    {
+      "test_id": "P3-T12",
+      "name": "失联与未知",
+      "evidence_type": "实机 + 受控模拟",
+      "status": "PASS",
+      "steps": "设置 YULONG_ALLOWED_RESOURCES 禁止访问节点 a 后执行 reconcile",
+      "expected": "保留最后观测与 reservation，不标失败或重复运行",
+      "actual": "显示 observation=unknown 与上次观测，槽位维持 reserved=1，恢复访问后继续",
+      "evidence_ref": "tests/e2e/desktop_live.py; queue_live.py",
+      "cleanup": "实机 UUID 目录已清理"
+    },
+    {
+      "test_id": "P3-T13",
+      "name": "安全取消",
+      "evidence_type": "本机 + 实机",
+      "status": "PASS",
+      "steps": "取消未派发节点、受管运行中节点以及外部 manual Run",
+      "expected": "遵循所有权检查并拒绝取消外部进程",
+      "actual": "queue_live.py 取消 1 活动受管节点且不重派，GUI 拒取消 manual Run",
+      "evidence_ref": "tests/e2e/queue_live.py; tests/gui/test_console.py",
+      "cleanup": "实机 UUID 目录已清理"
+    },
+    {
+      "test_id": "P3-T14",
+      "name": "实验完成条件",
+      "evidence_type": "实机",
+      "status": "PASS",
+      "steps": "METHOD 目标 100、片段跑至 30 exit 0 并封存，BASELINE 跑满 100",
+      "expected": "METHOD 进入 needs_recovery 且 COMPARE 保持 waiting_dependency",
+      "actual": "S5/S6 全程均验证 COMPARE 仅在 METHOD 恢复达 100 后变为 ready",
+      "evidence_ref": "tests/e2e/phase03.py; desktop_live.py",
+      "cleanup": "实机 UUID 目录已清理"
+    },
+    {
+      "test_id": "P3-T15",
+      "name": "工作流迁移",
+      "evidence_type": "实机",
+      "status": "PASS",
+      "steps": "B→A 规划迁移、批准复制 9,596 B、撤销互访并禁访 B，在 A 核验并批准恢复 31→100",
+      "expected": "六组状态与连续参考一致，原逻辑身份不变",
+      "actual": "S5/S6 均在禁访 B 下完成 30→31→100，loss=0.24377945471631238 等六组全等",
+      "evidence_ref": "yulong-phase03/s5-control; s5-final; s6-gui-live",
+      "cleanup": "临时 authorized_keys 已撤销，UUID 目录已清理"
+    },
+    {
+      "test_id": "P3-T16",
+      "name": "产物与风险",
+      "evidence_type": "实机 + 本机负例",
+      "status": "PASS",
+      "steps": "缺失可用副本阻塞测试、实机清理后重查 checkpoint 完整性与本地文件扫描",
+      "expected": "无大型实体本地落盘，清理后 byte_integrity=unavailable 且历史验证留存",
+      "actual": "S5/S6 均验证无本地 checkpoint 实体残留且清理后状态字段精确",
+      "evidence_ref": "tests/integration/test_migration.py; tests/e2e/phase03.py",
+      "cleanup": "实机 UUID 目录已清理"
+    },
+    {
+      "test_id": "P3-T17",
+      "name": "GUI 安装",
+      "evidence_type": "本机 + 真实桌面",
+      "status": "PASS",
+      "steps": "构建 0.0.3 wheel，分别验证无 GUI 依赖环境与 [gui] 环境",
+      "expected": "CLI 无 Qt 依赖，缺 GUI 报 GUI_UNAVAILABLE，[gui] 在 Wayland 正常启动",
+      "actual": "headless CLI 62/62 通过且 gui 报 GUI_UNAVAILABLE；[gui] Wayland 3/3 通过",
+      "evidence_ref": "yulong-phase03/s6-wheel-cli.xml; s6-wheel-gui.xml",
+      "cleanup": "独立测试 venv 保留于私有目录"
+    },
+    {
+      "test_id": "P3-T18",
+      "name": "GUI 编排",
+      "evidence_type": "GUI 自动化 + 真实桌面",
+      "status": "PASS",
+      "steps": "Editor 建图与删改边、分配详情预检、校验/计划/批准/启动/门控与错误定位",
+      "expected": "无需手拼 CLI 完成 P0 主编排操作",
+      "actual": "test_console.py 与 desktop_live.py 均通过真实 Qt 交互完成编排",
+      "evidence_ref": "tests/gui/test_console.py; tests/e2e/desktop_live.py",
+      "cleanup": "隔离状态目录"
+    },
+    {
+      "test_id": "P3-T19",
+      "name": "GUI 观测",
+      "evidence_type": "实机 + GUI",
+      "status": "PASS",
+      "steps": "核对并行泳道、未知状态、日志尾部、迁移阶段及 GUI 与 view project JSON 一致性",
+      "expected": "runs/flow/resources/checkpoints/transfers/attempts 与 CLI 完全相等",
+      "actual": "S5 与 S6 全流程多个观测点均通过 compare() 全字段核对",
+      "evidence_ref": "tests/e2e/desktop_live.py",
+      "cleanup": "实机 UUID 目录已清理"
+    },
+    {
+      "test_id": "P3-T20",
+      "name": "GUI 持久性",
+      "evidence_type": "本机 + 实机",
+      "status": "PASS",
+      "steps": "运行中 pause 并关窗重启第二 GUI 进程重连；慢 SSH 期间切换项目并采样心跳",
+      "expected": "重启读回同一 execution 且远端继续，慢 SSH 不冻结 UI 或串包",
+      "actual": "S6 两段进程无缝接续；最大心跳间隔 630.4 ms；100 节点 Wayland 刷新 p95 346 ms",
+      "evidence_ref": "tests/gui/test_console.py; tests/e2e/desktop_live.py",
+      "cleanup": "实机 UUID 目录已清理"
+    },
+    {
+      "test_id": "P3-T21",
+      "name": "交接与外部任务",
+      "evidence_type": "本机 + 实机",
+      "status": "PASS",
+      "steps": "登记外部 manual Run、导出私有报告、任务交接与执行交接 JSON",
+      "expected": "manual 独立标注，默认交接不含绝对路径且结构完整",
+      "actual": "handoff 含 4 节点无未完成项且无斜杠路径泄漏",
+      "evidence_ref": "tests/gui/test_console.py; tests/e2e/desktop_live.py; phase03.py",
+      "cleanup": "隔离测试目录"
+    },
+    {
+      "test_id": "P3-T22",
+      "name": "安全与性能",
+      "evidence_type": "本机 + 实机",
+      "status": "PASS",
+      "steps": "空闲 SSH 计数、控制字符过滤、临时授权撤销、实机清理与暂存脱敏扫描",
+      "expected": "空闲 0 SSH、控制字符安全渲染、无敏感信息进入仓库",
+      "actual": "idle_ssh=0，RSS/心跳/DB 体积实测完整，暂存及工作树无敏感泄漏",
+      "evidence_ref": "yulong-phase03/s6-gui-live; s5-final",
+      "cleanup": "已验证清理"
+    },
+    {
+      "test_id": "P3-T23",
+      "name": "产品对照与交付",
+      "evidence_type": "实机 + 桌面",
+      "status": "PASS",
+      "steps": "对比 Git+SSH (control.py)、CLI (phase03.py) 与冷安装 wheel GUI (desktop_live.py)",
+      "expected": "主流程可在 GUI 完成，对照与指标如实记录",
+      "actual": "三路径均实机跑通；GUI/CLI 一致且不虚报真实人类用户计时",
+      "evidence_ref": "yulong-phase03/s5-gitssh-ba; s5-control; s5-final; s6-gui-live",
+      "cleanup": "全部实机目录与临时授权已清理"
+    },
+    {
+      "test_id": "P3-T24",
+      "name": "独立 Agent 接力",
+      "evidence_type": "可选",
+      "status": "NOT_RUN",
+      "steps": "未在单独授权下启动独立第二 Agent",
+      "expected": "第二 Agent 仅凭最小交接继续任务",
+      "actual": "未执行",
+      "evidence_ref": "N/A",
+      "cleanup": "N/A"
+    }
+  ],
+  "workflow_observation": {
+    "s6_wheel_desktop_live": {
+      "wall_s": 50.078,
+      "setup_s": 2.609,
+      "cleanup_s": 0.904,
+      "overlap_s": 7.114534,
+      "overlap_window_utc": [
+        "2026-12-13T17:29:01.550346+00:00",
+        "2026-12-13T17:29:08.664880+00:00"
+      ],
+      "direct_bytes_sent": 9596,
+      "direct_ms": 1316,
+      "ssh_total": 140,
+      "idle_ssh": 0,
+      "final_loss": 0.24377945471631238,
+      "final_lr": 0.0027249052503906246,
+      "final_state_hashes": {
+        "model": "deff16bb97d5b7b4b98d8f9eeca05f09d611c291409c47645ea20774aa4e4df3",
+        "optimizer": "0443d6ecfdfa4db3d2118cbe3cf7a566e8252ee444e8f424c0386e8912eb7149",
+        "scheduler": "eeaa1783f8b1a1d107b4323380d85f9025552a80a1be36cbc45e2c37e2eb6eb1",
+        "rng": "bbb228f5b9cdbfca59fdfb21b424c335bfe16909760f01745c2184f6226cfe33",
+        "global_step": "041e5704fe90f2f897fdad6c7d46637c360bcda6b259267fbec90b2e170f389d",
+        "data_cursor": "91c2a5652b88665d5de623e946a59451f7527d2c704c30a5650cc10bb225ff02"
+      }
+    }
+  },
+  "performance": {
+    "wayland_100_nodes_200_edges_p95_ms": 346,
+    "offscreen_100_nodes_200_edges_p95_ms": 321,
+    "s6_wheel_gui_part1": {
+      "startup_s": 0.783,
+      "idle_rss_kib": 151500,
+      "busy_rss_kib": 172196,
+      "max_heartbeat_ms": 283.1,
+      "max_worker_ms": 204.1
+    },
+    "s6_wheel_gui_part2": {
+      "startup_s": 0.622,
+      "idle_rss_kib": 151980,
+      "rss_kib": 175572,
+      "max_heartbeat_ms": 630.4,
+      "max_worker_ms": 49.9
+    },
+    "db_bytes": 471040
+  },
+  "comparison": {
+    "note": "GUI 动作由 tests/gui/driver.py 自动化驱动产生，不代表无脚本真实人类用户独立计时。",
+    "git_ssh_control": {
+      "topology": "replay-b -> replay-a",
+      "step_sum_ms": 10738,
+      "bytes": 9596,
+      "db_bytes": 405504
+    },
+    "yulong_cli": {
+      "wall_s": 43.057,
+      "overlap_s": 7.253,
+      "cli_calls": 35,
+      "ssh_total": 132,
+      "bytes": 9596,
+      "db_bytes": 471040
+    },
+    "yulong_gui_s5": {
+      "wall_s": 52.609,
+      "overlap_s": 7.323,
+      "driver_events": 91,
+      "driver_active_s": 1.58,
+      "ssh_total": 140,
+      "bytes": 9596,
+      "db_bytes": 471040
+    },
+    "yulong_gui_s6_wheel": {
+      "wall_s": 50.078,
+      "overlap_s": 7.115,
+      "driver_events": 92,
+      "driver_active_s": 1.471,
+      "ssh_total": 140,
+      "bytes": 9596,
+      "db_bytes": 471040
+    }
+  },
+  "limitations": [
+    "训练示例使用固定确定性 CPU float64 路径，未验证 GPU/多卡分布式恢复。",
+    "仅 direct 模式支持字节偏移续传，relay 模式仍拒绝续传。",
+    "YULONG_ALLOWED_RESOURCES 属于应用层测试隔离，不替代操作系统网络隔离。",
+    "真实人类用户多次独立操作计时与独立第二 Agent 接力尚未执行。"
+  ],
+  "cleanup": "已撤销临时授权并移除所有测试用 UUID 目录与工作树，核对数据库无活动 Run、无未释放 reservation、无 FK 错误。",
+  "next_actions": [
+    "在用户明确授权后推送 phase03 分支或合并至目标发布分支。",
+    "评估 Phase 04 受控项目记忆（基于稳定逻辑 ID、事件流与只读投影 DTO）。"
+  ]
+}
