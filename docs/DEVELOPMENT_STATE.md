@@ -31,11 +31,11 @@ Phase 01 初次同步到私有仓库。Phase 02 复核时已公开，禁止擅�
 
 Phase 02 必验项全部通过。用户提供两台新实例后，对已核对的主机密钥和新实例身份分别复查，在新建虚拟环境安装原 wheel，完成 P2-T20。双机 PyTorch 30→31→100 与独立 100 步参考精确一致，断流后仅补传 48 MiB。Git + SSH 分步辅助对照通过，45 项回归再次全部通过。共 19 PASS、0 BLOCKED、0 FAIL、1 NOT_RUN。独立 Agent 接力为可选项，尚未单独授权。真实用户手工计时未执行。
 
-新实例按独立资源验证。将已有授权文件的机器用作源端，临时授权只放到另一端。新增六个 UUID 目录和三次授权已清理并在线复核。两批共 20 个目录及 8 次授权均已清理。GitHub 当前为公开仓库，Phase 02 更改仅在本地。
+新实例按独立资源验证。将已有授权文件的机器用作源端，临时授权只放到另一端。新增六个 UUID 目录和三次授权已清理并在线复核。两批共 20 个目录及 8 次授权均已清理。公开仓库 YuLong 的 main 已同步 Phase 02 的 8 个提交。GitHub 返回的 S6 补测提交 `b7f05a279909708986a7bf391c1985b9f4a46634` 与文件树均与本地一致。同步核验记录另行提交。
 
 ## 接手入口
 
-1. 使用 git status -sb，git log -8 以及 git log -1 --format=%H --grep='^S6: ' 核对提交。S6 是报告提交，代码测试目标为 7f82b1f318cb1160afdca2fccf5686c27d257545。仓库 public，第二阶段仅本地提交。
+1. 使用 git status -sb，git log -9 以及 git log -1 --format=%H --grep='^S6: ' 核对提交。S6 是报告提交，代码测试目标为 7f82b1f318cb1160afdca2fccf5686c27d257545。从 GitHub 接手时，可用 `git merge-base --is-ancestor b7f05a2 HEAD` 核实当前分支包含此次交付。
 2. 本机私有证据位于用户数据目录的 yulong-phase02。latest-real 指向 S5 末轮实机状态库目录。其 handoff.json 是清理前快照，post-clean-handoff.json 是清理后观测。使用冷安装 CLI 和显式 --state-dir 查询 status --project demo --json。历史可查，实机测试文件已移除。不要在默认生产状态库注错。
 3. 原始 JUnit 为 baseline.xml、s1.xml 至 s5.xml、final.xml、wheel-suite.xml。s1-live 覆盖 S1 与 S2，s3-live、s3-set 和 s4-live 分别记录续传、集合及迁移中断。real 下按 UUID 保留首轮差异和两次通过的观察；local-cold 是本机隔离训练。交付提交由私有 delivery.json 核对。
 4. 私有 replay-root 指向补测证据目录。其下 train、offset、compare 分别为新双机训练、续传、分步对照，rechecked.json 保存清理后在线检查，post-clean-handoff.json 保存最新清理后交接，wheel-suite.xml 为补测回归。交付提交及新状态目录可从私有 delivery.json 解析。CLI 查询应指定 train 内对应会话的独立状态目录。
