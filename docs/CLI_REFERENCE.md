@@ -74,3 +74,13 @@ yulong controller tick --execution "$FLOW" --json
 ```
 
 默认项目相关资源，首屏省略 --before，下一页传末行 seq。view 为私有。handoff 供人工复核。直传使用源端受信配置，显式 --mode relay 走本机网络。sync-copy 用于已批准的迁移对账。两次批准分别确认复制和启动，最后 tick 实际启动。
+
+### 可选桌面
+
+```sh
+python -m pip install '.[gui]'
+yulong --state-dir "$PRIVATE_STATE" gui
+yulong workflow import --project "$PROJECT" --spec - --json < workflow.json
+```
+
+通过可信的本机图形会话使用。stdin 仅接收有界 JSON。未安装 GUI 返回 GUI_UNAVAILABLE。

@@ -1,5 +1,6 @@
 """Local-only graph and frozen execution plans. All target checks at dispatch are additional."""
 
+import sys
 import json
 import re
 from yulong.core import check, label, now, uid, dump, Error
@@ -15,9 +16,12 @@ def read_spec(path):
         check(len(dict(pairs)) == len(pairs), "DUPLICATE_KEY")
         return dict(pairs)
 
-    check(not path.is_symlink() and path.is_file(), "INVALID_SPEC")
-    with path.open("rb") as f:
-        raw = f.read(MAX_BYTES + 1)
+    if str(path) == "-":
+        raw = sys.stdin.buffer.read(MAX_BYTES + 1)
+    else:
+        check(not path.is_symlink() and path.is_file(), "INVALID_SPEC")
+        with path.open("rb") as f:
+            raw = f.read(MAX_BYTES + 1)
     check(len(raw) <= MAX_BYTES, "SPEC_TOO_LARGE")
     try:
         return json.loads(raw, object_pairs_hook=unique)

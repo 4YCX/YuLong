@@ -56,6 +56,7 @@ def parser():
         help="machine output (also accepted after subcommand)",
     )
     groups = p.add_subparsers(dest="group", required=True)
+    groups.add_parser("gui", help="Open the optional local desktop console")
     for name in ("init", "doctor"):
         groups.add_parser(name)
     add = commands(groups.add_parser("project"), "add list")["add"]
@@ -117,6 +118,10 @@ def main():
         argv.insert(0, "--json")
     a = parser().parse_args(argv)
     try:
+        if a.group == "gui":
+            from yulong.gui import launch
+
+            return launch(a.state_dir)
         db = DB(a.state_dir)
         with closing(db.conn):
             result = execute(db, a)
