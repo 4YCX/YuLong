@@ -132,6 +132,15 @@ def register(
         duplicate = existing()
         if duplicate and not new_version:
             return show(db, duplicate[0]["artifact_id"])
+        if duplicate and new_version and m:
+            previous = duplicate[0]
+            old = db.get("artifact", previous["artifact_id"])
+            if (
+                old["size_bytes"] not in (None, m["size"])
+                or (old["sha256"] and m["sha256"] and old["sha256"] != m["sha256"])
+                or (not m["sha256"] and previous["mtime_ns"] not in (None, m["mtime"]))
+            ):
+                place(db, old["id"], rid, path, m, "corrupt")
         a = db.add(
             "artifact",
             project_id=pid,

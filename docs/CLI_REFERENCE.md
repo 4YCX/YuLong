@@ -27,3 +27,7 @@
 - `run add --task ID --resource ALIAS [--agent LABEL] [--summary TEXT] [--cwd ABS] [--resumed-from RUN_ID]`。明确记录已有活动，不执行命令。`run update ID [--status succeeded] [--progress 100] [--evidence REF]`、`run list --task ID`。进度采用手工声明的百分数，未知时不填。结束后续跑用新 Run。
 - `status|report --project NAME [--format table|json]` 显示当前状态快照。资源池是全局的，任务与产物按项目过滤。表中 ID 缩写仅用于展示，完整 ID 使用 --json。位置是私有路径。
 - `handoff export --project NAME [--task ID]` 输出 JSON。按任务过滤时只含该任务 Run 关联的产物。用 artifact show 解析导出的 Location ID。默认剔除路径、端点和命令，文本过滤为尽力脱敏，外发前仍需核查自由文本。
+
+专用密钥可在注册时传入 `--identity-file PATH`。仅接受当前用户独占的普通文件，数据库只存本地路径引用。受口令保护的密钥先在可信终端用 ssh-add 解锁。若已有合适的 SSH alias，无需此选项。首次认证或密钥部署由用户控制，不会自动修改长期授权。
+
+使用 --json 时，成功结果写入 stdout，失败对象写入 stderr。参数错误退出 2，业务错误退出 1。常见错误码包括 SSH_UNREACHABLE、SSH_TIMEOUT、DNS_FAILED、AUTH_REQUIRED、HOST_KEY_UNKNOWN、HOST_IDENTITY_MISMATCH、SOURCE_CHANGED、TARGET_BUSY、TARGET_CONFLICT、INSUFFICIENT_SPACE、CHECKSUM_MISMATCH、TRANSFER_INTERRUPTED。每次操作使用原业务对象 ID 关联，失败的传输可按 transfer_id 查询。

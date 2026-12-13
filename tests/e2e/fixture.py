@@ -3,7 +3,7 @@
 import json
 from pathlib import Path
 from yulong.resources import call
-from yulong.core import now, dump
+from yulong.core import now, dump, check
 
 FIXTURE = r"""
 from uuid import UUID
@@ -22,6 +22,7 @@ def fixture(q):
     require((root/"marker").read_text()==q["marker"],"OTHER_SESSION")
     if op=="check":return {"marker":(root/"marker").read_text()}
     if op=="remove":
+        require(list(root.iterdir())==[root/"marker"],"UNEXPECTED_REMAINDER")
         (root/"marker").unlink()
         root.rmdir()
         return {"removed":True}
@@ -75,14 +76,16 @@ def fixture(db, session, side, action, name="", mib=8):
 
 
 def setup(db, session):
-    assert not fixture(db, session, "a", "exists")["exists"]
-    assert not fixture(db, session, "b", "exists")["exists"]
+    check(not fixture(db, session, "a", "exists")["exists"], "SESSION_EXISTS")
+    check(not fixture(db, session, "b", "exists")["exists"], "SESSION_EXISTS")
     dirs = {"a": fixture(db, session, "a", "create")["root"]}
     if fixture(db, session, "b", "exists")["exists"]:
         raise RuntimeError("SHARED_STORAGE")
     dirs["b"] = fixture(db, session, "b", "create")["root"]
     for h in dirs:
-        assert fixture(db, session, h, "check")["marker"] == h + session
+        check(
+            fixture(db, session, h, "check")["marker"] == h + session, "MARKER_MISMATCH"
+        )
         with db.tx():
             r = db.get("resource", h)
             data = json.loads(r["profile_summary"])

@@ -1,0 +1,228 @@
+{
+  "version": "0.0.1",
+  "date": "2026-12-13",
+  "branch": "main",
+  "github": "BLOCKED",
+  "github_reason": "AUTH_REQUIRED",
+  "agent_to_agent": "NOT_RUN",
+  "training_recovery": "NOT_RUN",
+  "offset_resume": "UNSUPPORTED",
+  "tests": [
+    {
+      "id": "T01",
+      "status": "PASS",
+      "item": "安装与 CLI",
+      "kind": "本机",
+      "evidence": "隔离安装、wheel 冷安装、help / doctor 成功"
+    },
+    {
+      "id": "T02",
+      "status": "PASS",
+      "item": "持久化",
+      "kind": "本机与实机",
+      "evidence": "新 CLI 读取相同 ID、事件和关系，完整性检查 ok，外键异常为零"
+    },
+    {
+      "id": "T03",
+      "status": "PASS",
+      "item": "幂等",
+      "kind": "本机与实机",
+      "evidence": "重复登记不增实体，反复刷新，已有 SSH 配置与授权文件未覆盖"
+    },
+    {
+      "id": "T04",
+      "status": "PASS",
+      "item": "输入与身份",
+      "kind": "本机模拟与实机",
+      "evidence": "错误端口、别名漂移、密钥与认证失败、特殊路径均安全处理"
+    },
+    {
+      "id": "T05",
+      "status": "PASS",
+      "item": "两个资源",
+      "kind": "实机",
+      "evidence": "两端分别登录，身份线索不同，同名测试目录双向标记隔离"
+    },
+    {
+      "id": "T06",
+      "status": "PASS",
+      "item": "能力和拓扑",
+      "kind": "实机",
+      "evidence": "采集两个环境，两个方向均完成受限 SSH 身份探测"
+    },
+    {
+      "id": "T07",
+      "status": "PASS",
+      "item": "远端登记",
+      "kind": "实机",
+      "evidence": "A 生成 8 MiB，登记远端 stat 与 SHA-256"
+    },
+    {
+      "id": "T08",
+      "status": "PASS",
+      "item": "跨机迁移",
+      "kind": "实机",
+      "evidence": "A→B 直传，两个 Location 归属同一个 ID，独立散列一致"
+    },
+    {
+      "id": "T09",
+      "status": "PASS",
+      "item": "本地轻量性",
+      "kind": "实机与代码复核",
+      "evidence": "状态目录无完整实体，显式中转使用内核管道，另计本地带宽"
+    },
+    {
+      "id": "T10",
+      "status": "PASS",
+      "item": "中断恢复",
+      "kind": "实机",
+      "evidence": "64 MiB 直传中断后未发布，等待远端停止后从头重试成功"
+    },
+    {
+      "id": "T11",
+      "status": "PASS",
+      "item": "冲突和校验",
+      "kind": "实机与本机注错",
+      "evidence": "真实目标冲突和源变化，模拟容量不足、校验失败及发布竞争"
+    },
+    {
+      "id": "T12",
+      "status": "PASS",
+      "item": "离线与释放",
+      "kind": "隔离库模拟和真实 B 复验",
+      "evidence": "阻止访问 A，历史保留，单副本未知，B 重新验真"
+    },
+    {
+      "id": "T13",
+      "status": "PASS",
+      "item": "并行隔离",
+      "kind": "实机与本机",
+      "evidence": "双任务并行完成，两个竞争规划器仅一个获目标锁"
+    },
+    {
+      "id": "T14",
+      "status": "PASS",
+      "item": "崩溃一致性",
+      "kind": "实机注错",
+      "evidence": "远端已发布后退出 73，重启 reconcile 幂等补登记"
+    },
+    {
+      "id": "T15",
+      "status": "PASS",
+      "item": "安全检查",
+      "kind": "本机与实机",
+      "evidence": "清理本地自动快照后复扫 Git、暂存区和 wheel，临时授权和目录核验清理"
+    },
+    {
+      "id": "T16",
+      "status": "PASS",
+      "item": "最小交接",
+      "kind": "新进程与实机",
+      "evidence": "按任务导出并定位 Run 与副本，未启动第二 Agent"
+    }
+  ],
+  "pytest": {
+    "passed": 29,
+    "failed": 0,
+    "skipped": 0,
+    "seconds": 6.069,
+    "cases": [
+      "test_restart",
+      "test_json_usage_errors",
+      "test_newer_schema_stops",
+      "test_resource",
+      "test_classify[Host key verification failed-HOST_KEY_UNKNOWN]",
+      "test_classify[Permission denied-AUTH_REQUIRED]",
+      "test_classify[Could not resolve hostname-DNS_FAILED]",
+      "test_classify[REMOTE HOST IDENTIFICATION HAS CHANGED-HOST_IDENTITY_MISMATCH]",
+      "test_classify[Operation timed out-SSH_TIMEOUT]",
+      "test_classify[Connection refused-SSH_UNREACHABLE]",
+      "test_private_key_ref_only",
+      "test_config_change_stops_before_connect",
+      "test_files",
+      "test_new_version_invalidates_old_location",
+      "test_no_authorization_overwrite",
+      "test_ssh_timeout",
+      "test_relay",
+      "test_conflict",
+      "test_crash",
+      "test_copy_corruption",
+      "test_space_and_policy",
+      "test_late_conflict",
+      "test_metadata_only",
+      "test_cancel",
+      "test_competing_planners",
+      "test_both_exit_codes_required",
+      "test_busy_and_unowned_partial",
+      "test_offline_unknown_then_verified",
+      "test_parallel_handoff"
+    ]
+  },
+  "transfer": [
+    {
+      "mode": "direct",
+      "size_bytes": 8388608,
+      "sha256": "420624ab5a5c02efa599a352cc35f27119558210f93c97c5e1d08c96bc3d36da",
+      "elapsed_ms": 1207,
+      "wall_ms": 1245,
+      "state_before_bytes": 153699,
+      "state_after_bytes": 310799,
+      "location_count": 2
+    },
+    {
+      "mode": "relay",
+      "size_bytes": 8388608,
+      "sha256": "420624ab5a5c02efa599a352cc35f27119558210f93c97c5e1d08c96bc3d36da",
+      "elapsed_ms": 1712,
+      "wall_ms": 1761,
+      "state_before_bytes": 176098,
+      "state_after_bytes": 345557,
+      "location_count": 3
+    }
+  ],
+  "interruption": {
+    "mode": "direct",
+    "signal": "SIGINT",
+    "observed_bytes_at_interrupt": 2883584,
+    "final_partial_bytes": 67108864,
+    "progress_samples": 24,
+    "error": "TRANSFER_INTERRUPTED",
+    "published_at_interrupt": false,
+    "retry": "from_start",
+    "elapsed_ms": 2971,
+    "sha256": "6f09395bd9cc74163ffdb7eddbe7ac198c1441cf103d69eaf459125ad8d5e246",
+    "size_bytes": 67108864
+  },
+  "crash": {
+    "exit": 73,
+    "before": "verifying",
+    "after": "completed",
+    "reconcile_ms": 116
+  },
+  "clean_install_sha256": "88d6aade22519f0d5afb349f6c6e482514b00535e1bf047e932c605eff5da1eb",
+  "e2e_replays": [
+    {
+      "mode": "direct",
+      "wall_ms": 1578,
+      "size_bytes": 8388608,
+      "sha256": "6e619f30c4603fd9f7884f03632e43474a5193f89f231305abd035836637fe58",
+      "cleanup": "verified",
+      "offline_recheck": true
+    },
+    {
+      "mode": "direct",
+      "wall_ms": 1199,
+      "size_bytes": 8388608,
+      "sha256": "d2b9c1f5b296c52299d0d38632f61cdd76213c42ecff2daff55746acc9525f77",
+      "cleanup": "verified",
+      "offline_recheck": true
+    }
+  ],
+  "cleanup": {
+    "primary_missing_locations": 9,
+    "peer_keys_removed": true,
+    "control_connections_closed": true,
+    "session_dirs_removed": true,
+    "ignored_snapshot_removed": true
+  }
+}

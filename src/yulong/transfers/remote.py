@@ -146,11 +146,11 @@ def direct(q):
             q["peer"], stdin=subprocess.DEVNULL, capture_output=True, timeout=15
         )
         if p.returncode:
-            require(
-                b"HOST_IDENTITY_MISMATCH" not in p.stderr
-                and b"IDENTIFICATION HAS CHANGED" not in p.stderr,
-                "HOST_IDENTITY_MISMATCH",
-            )
+            if (
+                b"HOST_IDENTITY_MISMATCH" in p.stderr
+                or b"IDENTIFICATION HAS CHANGED" in p.stderr
+            ):
+                return {"ok": False, "reason": "HOST_IDENTITY_MISMATCH"}
             return {
                 "ok": False,
                 "reason": "AUTH_REQUIRED"

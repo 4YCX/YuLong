@@ -24,3 +24,18 @@ def test_restart(tmp_path):
         db.add("task", title="bad", project_id="unknown", status="pending")
     assert not db.rows("PRAGMA foreign_key_check")
     assert (tmp_path / "yulong.sqlite3").stat().st_mode & 0o777 == 0o600
+
+
+def test_json_usage_errors():
+    p = subprocess.run(["yulong", "project", "add", "--json"], capture_output=True)
+    assert p.returncode == 2 and json.loads(p.stderr)["error"] == "INVALID_ARGUMENTS"
+
+
+def test_newer_schema_stops(tmp_path):
+    from yulong.core import Error
+
+    db = DB(tmp_path)
+    db.conn.execute("PRAGMA user_version=99")
+    with pytest.raises(Error, match="SCHEMA_TOO_NEW"):
+        DB(tmp_path)
+    assert db.conn.execute("PRAGMA user_version").fetchone()[0] == 99

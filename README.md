@@ -19,3 +19,9 @@ pytest -q
 缺少 ensurepip 时，可先用 `python3 -m venv --without-pip .venv`，再用 `python3 -m pip --python .venv/bin/python install pip==24.3.1 setuptools==75.6.0 wheel==0.45.1` 引导。运行时只依赖标准库。
 
 参阅 [CLI](docs/CLI_REFERENCE.md)、[测试协议](docs/TEST_PROTOCOL.md)、[开发状态](docs/DEVELOPMENT_STATE.md)、[安全边界](docs/SECURITY.md)。实机测试独立触发。
+
+## 验证结果
+
+- [Phase 01 开发与验收报告](reports/validation/phase01.md) · [机器可读证据](reports/validation/phase01.json) · [实机环境](reports/environment/phase01.md)
+- [两机演示](examples/phase01_demo/README.md) · [传输决策与限制](docs/decisions/002-transfers.md)
+- 版本 0.0.1 支持直传、显式流式中转与安全重试。暂不支持按字节偏移续传。测试仅验证普通文件，没有恢复训练或自动调用其他 Agent。

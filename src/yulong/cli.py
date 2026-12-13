@@ -13,15 +13,37 @@ from yulong import transfers
 from yulong import workspace, reporting
 
 
+class Parser(argparse.ArgumentParser):
+    def error(self, message):
+        if "--json" in sys.argv[1:]:
+            self.exit(
+                2,
+                dump({"error": "INVALID_ARGUMENTS", "help": self.prog + " --help"})
+                + "\n",
+            )
+        super().error(message)
+
+
+HINTS = {
+    "AUTH_REQUIRED": "Authenticate in a trusted terminal, then retry resource inspect.",
+    "HOST_KEY_UNKNOWN": "Verify the server fingerprint with its owner before trusting it.",
+    "HOST_IDENTITY_MISMATCH": "Stop. Recheck host identity and preserve the original resource history.",
+    "NO_DIRECT_ROUTE": "Check peer SSH trust or explicitly select --mode relay.",
+    "SOURCE_CHANGED": "Verify a stable snapshot and register a new version if needed.",
+    "REMOTE_BUSY": "Wait for the remote writer, then reconcile.",
+    "PRIVATE_DIRECTORY_REQUIRED": "Use a dedicated state directory owned by you with mode 0700.",
+    "TARGET_CONFLICT": "Select another target. Existing data was not overwritten.",
+    "INSPECT_REQUIRED": "Run resource inspect for the resource first.",
+}
+
+
 def commands(parser, names):
     sub = parser.add_subparsers(required=True, dest="action")
     return {name: sub.add_parser(name) for name in names.split()}
 
 
 def parser():
-    p = argparse.ArgumentParser(
-        prog="yulong", description="YuLong · Personal AI Infrastructure"
-    )
+    p = Parser(prog="yulong", description="YuLong · Personal AI Infrastructure")
     p.add_argument("--version", action="version", version="0.0.1")
     p.add_argument("--state-dir", default=state_dir())
     p.add_argument(
@@ -92,6 +114,8 @@ def main():
                 else "LOCAL_ERROR"
             )
         )
+        if error.code in HINTS:
+            error.info.setdefault("hint", HINTS[error.code])
         print(dump({"error": error.code, **error.info}), file=sys.stderr)
         return 1
 

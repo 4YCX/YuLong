@@ -32,3 +32,13 @@ def test_files(lab, tmp_path):
     os.mkfifo(path)
     with pytest.raises(Error, match="UNSAFE_PATH"):
         add()
+
+
+def test_new_version_invalidates_old_location(lab, tmp_path):
+    path = tmp_path / "test"
+    path.write_bytes(b"aaa")
+    a = register(lab, "demo", "a", str(path), full=True)
+    path.write_bytes(b"bbb")
+    b = register(lab, "demo", "a", str(path), full=True, new_version=True)
+    assert show(lab, a["id"])["locations"][0]["status"] == "corrupt"
+    assert b["recoverability"] == "verified"

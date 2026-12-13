@@ -109,7 +109,9 @@ def command(q, extra=""):
 
 
 def argv(ep, q, extra=""):
-    return [*base(), *destination(ep), command(q, extra)]
+    key = ep.get("credential_ref")
+    identity = ["-oIdentitiesOnly=yes", "-i", key] if key else []
+    return [*base(), *identity, *destination(ep), command(q, extra)]
 
 
 def request(ep, q, extra="", timeout=25):

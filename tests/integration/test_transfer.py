@@ -127,3 +127,90 @@ def test_cancel(data):
     with pytest.raises(Error, match="TRANSFER_CANCELLED"):
         engine.run(db, tid, "start")
     assert not dst.exists()
+
+
+def test_competing_planners(data, monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+    from yulong.db import DB
+    from threading import Barrier
+
+    db, aid, src, dst = data
+    barrier = Barrier(2)
+
+    def planner(_):
+        local = DB(db.root)
+        barrier.wait(timeout=10)
+        try:
+            return engine.plan(local, aid, "a", "b", str(dst), "relay")["status"]
+        except Error as e:
+            return e.code
+        finally:
+            local.conn.close()
+
+    with ThreadPoolExecutor(2) as pool:
+        assert sorted(pool.map(planner, range(2))) == ["TARGET_BUSY", "planned"]
+    assert len(db.rows("SELECT * FROM transfer")) == 1
+
+
+def test_both_exit_codes_required(data, monkeypatch):
+    from yulong import transport
+
+    db, aid, src, dst = data
+    tid = transfer(data)
+    real = transport.argv
+
+    def argv(ep, q, extra):
+        if q["op"] == "send":
+            return ["sh", "-c", 'cat -- "$1"; exit 17', "worker", str(src)]
+        return real(ep, q, extra)
+
+    monkeypatch.setattr(transport, "argv", argv)
+    with pytest.raises(Error, match="RELAY_COPY_FAILED") as error:
+        engine.run(db, tid, "start")
+    assert (
+        error.value.info["source_exit"] == 17 and error.value.info["target_exit"] == 0
+    )
+    assert not dst.exists()
+
+
+def test_busy_and_unowned_partial(data, monkeypatch):
+    import fcntl
+    import os
+
+    db, aid, src, dst = data
+    tid = transfer(data)
+    real = engine.copy
+
+    def interrupt(*args):
+        real(*args)
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(engine, "copy", interrupt)
+    with pytest.raises(Error, match="TRANSFER_INTERRUPTED"):
+        engine.run(db, tid, "start")
+    part = next(dst.parent.glob("*.partial"))
+    with part.open("rb") as f:
+        fcntl.flock(f, fcntl.LOCK_EX)
+        with pytest.raises(Error, match="REMOTE_BUSY"):
+            engine.run(db, tid, "retry")
+    os.setxattr(part, "user.yulong.attempt", b"foreign")
+    with pytest.raises(Error, match="PARTIAL_UNOWNED"):
+        engine.run(db, tid, "retry")
+    assert part.exists() and not dst.exists()
+
+
+def test_offline_unknown_then_verified(data):
+    from yulong import resources
+
+    db, aid, src, dst = data
+    tid = transfer(data)
+    other = src.parent / "unique"
+    other.write_bytes(b"unreplicated")
+    single = artifacts.register(db, "demo", "a", str(other), full=True)
+    engine.run(db, tid, "start")
+    resources.mark(db, "a", "released")
+    assert artifacts.show(db, single["id"])["recoverability"] == "unknown"
+    assert artifacts.show(db, aid)["recoverability"] == "verified"
+    with pytest.raises(Error, match="RESOURCE_INACTIVE"):
+        resources.inspect_resource(db, "a")
+    assert src.exists()

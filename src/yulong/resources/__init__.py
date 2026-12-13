@@ -1,6 +1,8 @@
 from yulong import transport
 from yulong.core import now, check, label, dump, Error
 import json
+import os
+from pathlib import Path
 
 
 def endpoint(db, rid):
@@ -16,9 +18,20 @@ def register(
     user=None,
     provider="unknown",
     instance=None,
+    identity_file=None,
 ):
     transport.valid(alias)
     ep = transport.resolve(ssh_alias, host, port, user)
+    if identity_file:
+        key = Path(identity_file).expanduser()
+        check(
+            key.is_file()
+            and not key.is_symlink()
+            and key.stat().st_uid == os.getuid()
+            and key.stat().st_mode & 0o077 == 0,
+            "UNSAFE_IDENTITY_FILE",
+        )
+        ep["credential_ref"] = str(key.resolve())
     with db.tx():
         rows = db.rows("SELECT * FROM resource WHERE alias=?", alias)
         if rows:
@@ -122,7 +135,7 @@ def configure(groups, commands):
     )
     p = c["add"]
     p.add_argument("--alias", required=True)
-    for k in ("ssh-alias", "host", "user", "instance"):
+    for k in ("ssh-alias", "host", "user", "instance", "identity-file"):
         p.add_argument("--" + k)
     p.add_argument("--provider", default="unknown")
     p.add_argument("--port", type=int)
@@ -136,7 +149,15 @@ def configure(groups, commands):
 def execute(db, a):
     if a.action == "add":
         return register(
-            db, a.alias, a.ssh_alias, a.host, a.port, a.user, a.provider, a.instance
+            db,
+            a.alias,
+            a.ssh_alias,
+            a.host,
+            a.port,
+            a.user,
+            a.provider,
+            a.instance,
+            a.identity_file,
         )
     if a.action == "list":
         return db.rows(

@@ -34,6 +34,7 @@ def peer(db, rid, config, q):
 def probe(db, source, target, config):
     argv = peer(db, target, config, {"op": "identity"})
     result = resources.call(db, source, "probe", REMOTE, peer=argv)
+    check(result.get("reason") != "HOST_IDENTITY_MISMATCH", "HOST_IDENTITY_MISMATCH")
     if result["ok"]:
         check(
             result.get("identity") == db.get("resource", target)["identity_evidence"],

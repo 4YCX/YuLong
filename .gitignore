@@ -29,3 +29,11 @@ state/
 *.local.*
 玉龙初步开发必要内容清单*
 YuLong_Phase01_Development_Spec*
+*.whl
+*.sqlite3-*
+fixture.jsonl
+peer-*.json
+observations.json
+handoff.json
+ssh_config
+*.sock
