@@ -131,6 +131,8 @@ def validate(db, sid):
         "ENV_INCOMPATIBLE",
     )
     check(p["writable"], "TARGET_PERMISSION")
+    with db.tx():
+        b = db.change("binding", b["id"], status="validated")
     return b, s, env, p
 
 

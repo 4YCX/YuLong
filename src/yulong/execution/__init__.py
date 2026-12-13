@@ -46,7 +46,8 @@ def start(db, eid, bid, request_id=None, recovery=None):
     if old:
         check(
             old[0]["experiment_id"] == eid
-            and db.get("snapshot", old[0]["snapshot_id"])["binding_id"] == bid,
+            and db.get("snapshot", old[0]["snapshot_id"])["binding_id"] == bid
+            and old[0]["migration_id"] == (recovery["id"] if recovery else None),
             "REQUEST_CONFLICT",
         )
         return refresh(db, old[0]["id"])
@@ -111,8 +112,20 @@ def start(db, eid, bid, request_id=None, recovery=None):
     return record(db, r, response)
 
 
+def valid_hashes(value, roles):
+    return (
+        isinstance(value, dict)
+        and set(value) == set(roles)
+        and all(
+            isinstance(v, str) and re.fullmatch(r"[0-9a-f]{64}", v)
+            for v in value.values()
+        )
+    )
+
+
 def record(db, r, data):
-    phase = data["phase"]
+    check(isinstance(data, dict), "RUN_STATE_UNKNOWN")
+    phase = data.get("phase")
     check(phase in (*TERMINAL, "starting", "running"), "RUN_STATE_UNKNOWN")
     spec = json.loads(db.get("experiment", r["experiment_id"])["spec"])
     step = data.get("step") if spec.get("progress") else None
@@ -136,12 +149,24 @@ def record(db, r, data):
             or (
                 spec.get("checkpoint")
                 and not r["migration_id"]
-                and not data["manifest"]
+                and not data.get("manifest")
             )
         ):
             phase, error = "failed", "OUTPUT_INCOMPLETE"
     if phase == "failed" and not error:
         error = "PROCESS_FAILED"
+    if (
+        phase == "succeeded"
+        and not r["migration_id"]
+        and spec.get("checkpoint", {}).get("validation") == "state-hashes-v1"
+    ):
+        proof = data.get("result")
+        if not (
+            isinstance(proof, dict)
+            and proof.get("final_step") == step
+            and valid_hashes(proof.get("final"), spec["checkpoint"]["roles"])
+        ):
+            phase, error = "failed", "CHECKPOINT_CONTRACT_MISMATCH"
     if phase == "succeeded" and spec.get("checkpoint") and not r["migration_id"]:
         from yulong.artifacts import checkpoints
 
@@ -151,6 +176,30 @@ def record(db, r, data):
             if e.code.startswith(("SSH_", "HOST_", "AUTH_", "DNS_")):
                 raise
             phase, error = "failed", e.code
+    validation = None
+    if (
+        r["migration_id"]
+        and phase in TERMINAL
+        and spec["checkpoint"].get("validation") == "state-hashes-v1"
+    ):
+        plan = db.get("migration", r["migration_id"])
+        checkpoint = db.get("checkpoint", plan["checkpoint_id"])
+        source = json.loads(db.get("run", checkpoint["run_id"])["metrics"])
+        proof = data.get("result", {})
+        valid = (
+            phase == "succeeded"
+            and isinstance(proof, dict)
+            and isinstance(source, dict)
+            and proof.get("start_step") == checkpoint["step"]
+            and proof.get("first_step") == checkpoint["step"] + 1
+            and proof.get("final_step") == spec["target_steps"]
+            and valid_hashes(proof.get("loaded"), spec["checkpoint"]["roles"])
+            and valid_hashes(proof.get("final"), spec["checkpoint"]["roles"])
+            and proof["loaded"] == source.get("final")
+        )
+        validation = "verified" if valid else "failed"
+        if not valid and phase == "succeeded":
+            phase, error = "failed", "CHECKPOINT_CONTRACT_MISMATCH"
     fields = dict(
         execution_state=phase,
         observation="observed",
@@ -180,6 +229,8 @@ def record(db, r, data):
                 "UPDATE run SET last_observed_at=? WHERE id=?", (now(), r["id"])
             )
             return db.get("run", r["id"])
+        if validation:
+            db.change("checkpoint", checkpoint["id"], resume_validation=validation)
         return db.change("run", r["id"], last_observed_at=now(), **fields)
 
 

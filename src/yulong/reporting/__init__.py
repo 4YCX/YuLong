@@ -1,6 +1,7 @@
 """Read-only local snapshots, and a narrower portable handoff."""
 
 import re
+from yulong.artifacts import checkpoints
 from yulong.core import now, check
 
 
@@ -20,7 +21,31 @@ def summary(db, project):
     def rows(sql):
         return db.rows(sql, p["id"])
 
+    sets = []
+    for row in rows(
+        "SELECT c.id FROM checkpoint c JOIN run r ON c.run_id=r.id JOIN task t ON t.id=r.task_id WHERE t.project_id=?"
+    ):
+        obj = checkpoints.show(db, row["id"])
+        sets.append({k: v for k, v in obj.items() if k not in ("members", "format")})
     return dict(
+        schema_version=2,
+        bindings=rows("SELECT * FROM binding WHERE project_id=?"),
+        snapshots=rows(
+            "SELECT s.id,s.binding_id,s.git_commit,s.config_hash,s.reproducible,s.created_at FROM snapshot s JOIN binding b ON s.binding_id=b.id WHERE b.project_id=?"
+        ),
+        dependencies=rows(
+            "SELECT d.experiment_id,d.artifact_id FROM dependency d JOIN experiment e ON e.id=d.experiment_id JOIN task t ON t.id=e.task_id WHERE t.project_id=?"
+        ),
+        experiments=rows(
+            "SELECT e.* FROM experiment e JOIN task t ON e.task_id=t.id WHERE t.project_id=?"
+        ),
+        checkpoints=sets,
+        migrations=rows(
+            "SELECT m.id,m.experiment_id,m.checkpoint_id,m.snapshot_id,m.status,m.created_at,m.last_error FROM migration m JOIN experiment e ON m.experiment_id=e.id JOIN task t ON t.id=e.task_id WHERE t.project_id=?"
+        ),
+        steps=rows(
+            "SELECT s.id,s.kind,s.status,s.migration_id,s.ordinal,s.output_id,s.transfer_id,s.attempts FROM stage s JOIN migration m ON s.migration_id=m.id JOIN experiment e ON m.experiment_id=e.id JOIN task t ON t.id=e.task_id WHERE t.project_id=?"
+        ),
         as_of=now(),
         project=p,
         resources=db.rows(
@@ -28,7 +53,7 @@ def summary(db, project):
         ),
         tasks=rows("SELECT id,title,status,objective FROM task WHERE project_id=?"),
         runs=rows(
-            """SELECT r.id,r.task_id,r.resource_id,r.agent_label,r.status,r.progress,r.started_at,r.ended_at,r.evidence_ref FROM run r JOIN task t ON t.id=r.task_id WHERE t.project_id=?"""
+            """SELECT r.id,r.task_id,r.resource_id,r.kind,r.experiment_id,r.snapshot_id,r.migration_id,r.resumed_from_run_id,r.agent_label,r.status,r.execution_state,r.observation,r.last_observed_at,r.step,r.exit_code,r.error_code,r.progress,r.started_at,r.ended_at,r.evidence_ref FROM run r JOIN task t ON t.id=r.task_id WHERE t.project_id=?"""
         ),
         artifacts=rows(
             "SELECT id,name,kind,run_id,size_bytes,sha256 FROM artifact WHERE project_id=?"
@@ -51,6 +76,8 @@ def safe(s):
         re.I,
     ):
         return "[redacted]"
+    if re.search(r"\b[\w-]+(?:\.[\w-]+)+\b|\bbearer\b|\bsk-|凭据|口令", s, re.I):
+        return "[redacted]"
     return s[:200] if s.isprintable() else "[redacted]"
 
 
@@ -64,16 +91,25 @@ def handoff(data, task_id):
     check(not task_id or tasks, "NOT_FOUND")
     runs = [
         dict(
-            r, agent_label=safe(r["agent_label"]), evidence_ref=safe(r["evidence_ref"])
+            r,
+            agent_label=safe(r["agent_label"]),
+            evidence_ref=r["id"] if r["kind"] == "managed" else safe(r["evidence_ref"]),
         )
         for r in data["runs"]
         if not task_id or r["task_id"] == task_id
     ]
     run_ids = {r["id"] for r in runs}
+    task_experiments = {
+        e["id"] for e in data["experiments"] if not task_id or e["task_id"] == task_id
+    }
+    dependencies = [
+        d for d in data["dependencies"] if d["experiment_id"] in task_experiments
+    ]
+    inputs = {d["artifact_id"] for d in dependencies}
     artifacts = [
         {k: a[k] for k in ("id", "run_id", "size_bytes", "sha256")}
         for a in data["artifacts"]
-        if not task_id or a["run_id"] in run_ids
+        if not task_id or a["run_id"] in run_ids or a["id"] in inputs
     ]
     ids = {a["id"] for a in artifacts}
     locations = [
@@ -83,7 +119,62 @@ def handoff(data, task_id):
         and loc["status"] == "available"
         and loc["verification_level"] == "hash"
     ]
+    experiments = [
+        dict(
+            id=e["id"],
+            task_id=e["task_id"],
+            revision=e["revision"],
+            objective=safe(e["objective"]),
+            snapshot_id=e["snapshot_id"],
+            target_steps=e["target_steps"],
+            spec_digest=e["spec_digest"],
+        )
+        for e in data["experiments"]
+        if not task_id or e["task_id"] == task_id
+    ]
+    eids = {e["id"] for e in experiments}
+    migrations = [m for m in data["migrations"] if m["experiment_id"] in eids]
+    mids = {m["id"] for m in migrations}
+    steps = [
+        s for s in data["steps"] if s["migration_id"] in mids and s["status"] != "done"
+    ]
+    blockers = [m["last_error"] for m in migrations if m["last_error"]] + [
+        r["error_code"] for r in runs if r.get("error_code")
+    ]
+    snapshots = {e["snapshot_id"] for e in experiments} | {
+        m["snapshot_id"] for m in migrations
+    }
     return dict(
+        schema_version=2,
+        experiments=experiments,
+        dependencies=dependencies,
+        unverified_artifacts=sorted(ids - {loc["artifact_id"] for loc in locations}),
+        checkpoints=[c for c in data["checkpoints"] if c["experiment_id"] in eids],
+        migrations=migrations,
+        bindings=[
+            {k: b[k] for k in ("id", "resource_id", "last_observed_at", "status")}
+            for b in data["bindings"]
+            if b["id"]
+            in {s["binding_id"] for s in data["snapshots"] if s["id"] in snapshots}
+        ],
+        snapshots=[s for s in data["snapshots"] if s["id"] in snapshots],
+        remaining_steps=steps,
+        blockers=blockers,
+        next_action="inspect_blockers"
+        if blockers
+        else "verify_inputs"
+        if any(aid not in {loc["artifact_id"] for loc in locations} for aid in inputs)
+        else "review_plan"
+        if steps
+        else "verify_and_resume"
+        if any(
+            m["status"] == "ready"
+            and not any(r.get("migration_id") == m["id"] for r in runs)
+            for m in migrations
+        )
+        else "refresh_runs"
+        if any(r["status"] in ("running", "planned") for r in runs)
+        else "review_results",
         as_of=data["as_of"],
         project=dict(id=p["id"], name=safe(p["name"]), goal=safe(p["description"])),
         tasks=tasks,
@@ -95,7 +186,7 @@ def handoff(data, task_id):
         ],
         limitations=[
             "Last observed only. Resolve location IDs privately with artifact show and reverify.",
-            "Manual run records. No training-state validation.",
+            "Manual records are declarations. Managed status is the latest remote observation. Check resume_validation separately.",
         ],
     )
 
@@ -107,7 +198,11 @@ def table(data):
         for k, v in dict(
             resources="alias lifecycle connectivity last_probe_at",
             tasks="id title status",
-            runs="id task_id resource_id agent_label status progress",
+            runs="id task_id resource_id kind status observation step progress",
+            bindings="id resource_id status last_observed_at",
+            experiments="id task_id name revision target_steps",
+            checkpoints="id run_id step byte_integrity resume_validation single_copy_risk",
+            migrations="id experiment_id status last_error",
             artifacts="id name size_bytes",
             locations="artifact_id resource_id status verification_level remote_path",
             transfers="id mode status bytes_confirmed bytes_total elapsed_ms error_code",

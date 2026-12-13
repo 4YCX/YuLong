@@ -20,7 +20,7 @@ def peer(db, rid, config, q):
     q = dict(q, expected=r["identity_evidence"])
     return [
         "ssh",
-        *transport.OPTIONS,
+        *transport.options(),
         "-oControlPath=none",
         *(["-F", remote_path(config)] if config else []),
         "-p",
@@ -413,7 +413,7 @@ def run(db, tid, action, limit=None):
                     tid,
                     "verified",
                     elapsed_ms=ms,
-                    bytes_per_second=round(t["bytes_total"] * 1000 / ms)
+                    bytes_per_second=round((t["bytes_total"] - offset) * 1000 / ms)
                     if ms
                     else None,
                 )

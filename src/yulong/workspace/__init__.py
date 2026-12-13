@@ -1,4 +1,4 @@
-"""Explicit task and run history. No execution or monitoring of user commands."""
+"""Manual task and run history with explicit managed-run commands."""
 
 from yulong.core import check, label, now, remote_path
 from yulong import execution

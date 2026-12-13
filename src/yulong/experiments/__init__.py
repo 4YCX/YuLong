@@ -83,7 +83,12 @@ def add(db, task, spec):
     if contract is not None:
         check(
             isinstance(contract, dict)
-            and set(contract) <= {"format", "roles", "resume_argv"},
+            and set(contract) <= {"format", "roles", "resume_argv", "validation"},
+            "INVALID_SPEC",
+        )
+        check(
+            contract.get("validation") in (None, "state-hashes-v1")
+            and spec.get("progress") == "jsonl",
             "INVALID_SPEC",
         )
         identifier(contract.get("format"))

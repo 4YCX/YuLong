@@ -15,8 +15,6 @@ OPTIONS = [
     "-oUpdateHostKeys=no",
     "-oForwardAgent=no",
     "-oClearAllForwardings=yes",
-    "-oConnectTimeout="
-    + str(max(1, min(600, int(os.getenv("YULONG_CONNECT_TIMEOUT", "7"))))),
     "-oServerAliveInterval=10",
     "-oServerAliveCountMax=2",
     "-oControlMaster=no",
@@ -29,10 +27,19 @@ def valid(value, pattern=r"[A-Za-z0-9_][A-Za-z0-9_.-]{0,252}"):
     return value
 
 
+def options():
+    try:
+        timeout = int(os.getenv("YULONG_CONNECT_TIMEOUT", "7"))
+    except ValueError:
+        raise Error("INVALID_TIMEOUT") from None
+    check(1 <= timeout <= 600, "INVALID_TIMEOUT")
+    return [*OPTIONS, f"-oConnectTimeout={timeout}"]
+
+
 def base():
     cfg = os.getenv("YULONG_SSH_CONFIG")
     path = Path(cfg) if cfg else settings() / "ssh_config"
-    return ["ssh", *OPTIONS, *(["-F", str(path)] if cfg or path.is_file() else [])]
+    return ["ssh", *options(), *(["-F", str(path)] if cfg or path.is_file() else [])]
 
 
 def classify(msg, rc):

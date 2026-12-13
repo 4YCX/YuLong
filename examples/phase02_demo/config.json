@@ -1,0 +1,1 @@
+{"seed": 1977, "target": 100, "split": 30, "learning_rate": 0.01, "batch": 8, "samples": 128, "dtype": "float64", "device": "cpu"}
