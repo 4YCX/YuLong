@@ -40,3 +40,7 @@ Phase 02 必验项全部通过。用户提供两台新实例后，对已核对�
 3. 原始 JUnit 为 baseline.xml、s1.xml 至 s5.xml、final.xml、wheel-suite.xml。s1-live 覆盖 S1 与 S2，s3-live、s3-set 和 s4-live 分别记录续传、集合及迁移中断。real 下按 UUID 保留首轮差异和两次通过的观察；local-cold 是本机隔离训练。交付提交由私有 delivery.json 核对。
 4. 私有 replay-root 指向补测证据目录。其下 train、offset、compare 分别为新双机训练、续传、分步对照，rechecked.json 保存清理后在线检查，post-clean-handoff.json 保存最新清理后交接，wheel-suite.xml 为补测回归。交付提交及新状态目录可从私有 delivery.json 解析。CLI 查询应指定 train 内对应会话的独立状态目录。
 5. 下一步可评估 Phase 03 依赖与任务可视化。额外权限、真实用户对照、第二 Agent 或新资源按用户授权范围推进，历史样例文件已经清理。
+
+# Phase 03 · 0.0.3 · phase03
+
+S0 继 88bfcf8。基线与远端一致，Ubuntu 24.04.5 Wayland/XWayland 2160×1440，Python 3.12.3、SQLite 3.45.1、Git 2.43、OpenSSH 9.6p1、pytest 8.3.4、ruff 0.9.10。隔离开发安装、lint、format、45 项回归通过。原始证据在本机独占的 yulong-phase03 数据目录，baseline.xml 保存全部名称。沿用已授权双机 CPU 与受限互访测试，按本次身份验证结果新建会话。下一步为工作流与 schema v3，见 ADR 008。未授权发布本阶段代码。

@@ -44,3 +44,6 @@ YuLong_Phase02_Development_Spec*
 .yulong/
 *.jsonl
 *.safetensors
+
+YuLong_Phase03_Development_Spec*
+*.sqlite3*

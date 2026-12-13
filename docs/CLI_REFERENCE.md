@@ -51,3 +51,7 @@ checkpoint register --run ID [--manifest ABS]、checkpoint show ID、checkpoint 
 migration plan --experiment ID --checkpoint ID --to-workspace ID [--mode direct|relay] [--peer-config ABS] 使用目标最新快照，默认 direct，远端只读。migration show ID 查看计划。migration execute ID --approve 准备依赖，migration reconcile ID 对账，migration resume-run ID --approve 另行开始恢复。cancel ID 取消未完成计划并保留已验副本。checked 后目标变化会阻塞。YULONG_ALLOWED_RESOURCES 可将测试控制器限制到逗号分隔的资源别名。该限制不代替操作系统访问控制。
 
 status / report --project NAME --json 是私有视图，含路径、spec 和全局资源。handoff export --project NAME [--task ID] 输出 schema_version=2，保留逻辑 ID、依赖、版本摘要、最近观测、校验、待办和阻塞。managed 证据引用使用 Run ID，通过 run show 解析。真实物理可用性需重新 verify。state-hashes-v1 是可选契约，源 result.json 必须提供 final_step、final 各角色摘要，恢复时还要提供 start_step、first_step、loaded。样例参见 examples/phase02_demo。退出 0 但状态证据不符时记录 CHECKPOINT_CONTRACT_MISMATCH。
+
+## Phase 03
+
+S0 决定沿用原 argparse、--state-dir 与 --json 契约。新增 workflow 管理计划与执行，controller 只推进选定执行，view 提供本地投影，gui 可选。下列命令以各里程碑实测记录为准。
