@@ -25,3 +25,11 @@ Phase 01 初次同步到私有仓库。Phase 02 复核时已公开，禁止擅�
 - S3 继 4ba8ce2。已实测封存、变化拒绝和 64 MiB 偏移续传。下一步迁移计划与恢复。
 - S4 继 fdc7795。跨资源计划与执行可对账，下一步 PyTorch 恢复与交接。
 - S5 继 fe5de9a。45 项通过。两次独立实机 PyTorch CPU 恢复 30→31→100 与全程对照精确一致。首轮差异和数值设置见 ADR 007。Project、Task、Experiment 身份不变，两个 Run 独立可查，交接经多个新进程解析。后续在 S6 用干净 wheel 重测，原端口已出现连接拒绝，旧证据不能替代本次安装实测。
+- S6 继 7f82b1f。**核心实机通过，P2-T20 双机冷安装复跑受阻**。源码与 wheel 各 45/45，冷安装单机 CPU 训练通过。两端原 SSH 端口均在认证前拒绝连接。未新购或重启实例。独立 Agent 与 Git + SSH 人工对照未执行。全项判定、各提交与证据范围见 [验收报告](../reports/validation/phase02.md)、[矩阵](../reports/validation/phase02.json)及[交接](../reports/validation/phase02-handoff.json)。
+
+## 接手入口
+
+1. 使用 git status -sb，git log -8 以及 git log -1 --format=%H --grep='^S6: ' 核对提交。S6 是报告提交，代码测试目标为 7f82b1f318cb1160afdca2fccf5686c27d257545。仓库 public，第二阶段仅本地提交。
+2. 本机私有证据位于用户数据目录的 yulong-phase02。latest-real 指向末轮实机状态库目录。其 handoff.json 是清理前快照，post-clean-handoff.json 是清理后观测。使用冷安装 CLI 和显式 --state-dir 查询 status --project demo --json。历史可查，实机测试文件已移除。不要在默认生产状态库注错。
+3. 原始 JUnit 为 baseline.xml、s1.xml 至 s5.xml、final.xml、wheel-suite.xml。s1-live 覆盖 S1 与 S2，s3-live、s3-set 和 s4-live 分别记录续传、集合及迁移中断。real 下按 UUID 保留首轮差异和两次通过的观察；local-cold 是本机隔离训练。交付提交由私有 delivery.json 核对。
+4. 优先复查可信端点与已有权限。仅当实例、SSH 身份、范围均匹配时重跑 examples/phase02_demo 的实机命令。若需开机、付费、改换实例或新授权，单独确认。复跑后更新清理、矩阵和结论，再考虑下一阶段。

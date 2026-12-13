@@ -1,0 +1,588 @@
+{
+  "schema_version": 1,
+  "phase": "02",
+  "version": "0.0.2",
+  "baseline_commit": "8a18300ee4cf1f51f4272bcde89c050797391f0d",
+  "tested_commit": "7f82b1f318cb1160afdca2fccf5686c27d257545",
+  "status": "BLOCKED",
+  "milestones": {
+    "S0": "2ee29cf5579925d1f9e57ff05d3fccefb1df3e2c",
+    "S1": "5dc17b82f63128b1241814c72cb49372d6934f7a",
+    "S2": "4ba8ce24e1feeda6dbfe108eb2eec2a891ec4f64",
+    "S3": "fdc779581791ce5f0d56385f206b04cf78eab591",
+    "S4": "fe5de9a179ed4a593e434bfc02931f950a7e8253",
+    "S5": "7f82b1f318cb1160afdca2fccf5686c27d257545"
+  },
+  "commit_scope": "逐项 SHA 指对应里程碑归档。实机在该阶段工作树执行，可能早于提交和测试脚本整理。S6 仅以 tested_commit 的代码构建 wheel 与回归，报告另行提交。",
+  "test_results": [
+    {
+      "test_id": "P2-T01",
+      "name": "基线回归",
+      "commit": "7f82b1f318cb1160afdca2fccf5686c27d257545",
+      "evidence_type": "本机",
+      "environment": "本机 Linux，Python 3.12.3，SQLite 3.45.1",
+      "preconditions": "隔离安装，原测试不修改",
+      "steps": "ruff check 与 format --check，pytest -q，再对安装的 wheel 复跑",
+      "expected": "原 29 项无回退",
+      "actual": "基线 29/29，源码 45/45，wheel 45/45，安装及格式通过",
+      "status": "PASS",
+      "elapsed_ms": 49808,
+      "timing_scope": "源码最终 pytest，基线 5650 ms，wheel 51370 ms",
+      "evidence_ref": "§8 · baseline.xml / final.xml / wheel-suite.xml",
+      "cleanup": "隔离测试目录，未触碰用户项目数据"
+    },
+    {
+      "test_id": "P2-T02",
+      "name": "旧库升级",
+      "commit": "7f82b1f318cb1160afdca2fccf5686c27d257545",
+      "evidence_type": "本机集成",
+      "environment": "本机 Linux，Python 3.12.3，SQLite 3.45.1",
+      "preconditions": "本机 pytest，独立 SQLite 与临时工作树",
+      "steps": "test_legacy_backup_rollback 与 test_newer_schema_stops",
+      "expected": "保留旧 ID 与 FK，失败回滚，重复升级幂等",
+      "actual": "WAL 备份可读，注错退回 v1，重开 v2，旧 Run 为 manual，事件保留，更新版本拒绝",
+      "status": "PASS",
+      "elapsed_ms": 146,
+      "timing_scope": "升级回滚用例",
+      "evidence_ref": "tests/integration/test_workspace_v2.py",
+      "cleanup": "隔离测试目录，未触碰用户项目数据"
+    },
+    {
+      "test_id": "P2-T03",
+      "name": "多工作区",
+      "commit": "5dc17b82f63128b1241814c72cb49372d6934f7a",
+      "evidence_type": "实机 + 本机集成",
+      "environment": "两台 AutoDL Linux，SSH，独立 UUID 目录",
+      "preconditions": "可信主机和实例身份已核对，用户授权隔离测试，非共享目录",
+      "steps": "lab02.prepare，重新打开同一状态目录，读取绑定与快照",
+      "expected": "同项目两处独立，重启可解析",
+      "actual": "两端均建立绑定并可重开，另测本地路径与远端共存",
+      "status": "PASS",
+      "elapsed_ms": 703,
+      "timing_scope": "首个绑定至第二个 snapshot 的事件间隔",
+      "evidence_ref": "§4 · s1-live / lab.json 与 event",
+      "cleanup": "UUID 目录已移除，临时授权如有均已撤销，私有元数据保留"
+    },
+    {
+      "test_id": "P2-T04",
+      "name": "可复现代码",
+      "commit": "7f82b1f318cb1160afdca2fccf5686c27d257545",
+      "evidence_type": "实机 + 本机集成",
+      "environment": "两台 AutoDL Linux，SSH，独立 UUID 目录，PyTorch 2.5.1+cu124，仅 CPU 单线程",
+      "preconditions": "可信主机和实例身份已核对，用户授权隔离测试，非共享目录",
+      "steps": "同源独立部署，比较 Git commit 与配置，test_checkout_unavailable、test_target_drift",
+      "expected": "一致才能执行，禁止覆盖",
+      "actual": "双机一致，脏目录、不可用源、重复 checkout 与变更的目标均被拒绝",
+      "status": "PASS",
+      "elapsed_ms": 1938,
+      "timing_scope": "含环境的 setup，共用时段",
+      "evidence_ref": "§4 · lab02.py / test_workspace_v2.py / test_continuity.py",
+      "cleanup": "UUID 目录已移除，临时授权如有均已撤销，私有元数据保留"
+    },
+    {
+      "test_id": "P2-T05",
+      "name": "环境清单",
+      "commit": "7f82b1f318cb1160afdca2fccf5686c27d257545",
+      "evidence_type": "实机 + 本机集成",
+      "environment": "两台 AutoDL Linux，SSH，独立 UUID 目录，PyTorch 2.5.1+cu124，仅 CPU 单线程",
+      "preconditions": "可信主机和实例身份已核对，用户授权隔离测试，非共享目录",
+      "steps": "指定解释器快照和 test_binding_and_checkout",
+      "expected": "目标缺包时拒绝",
+      "actual": "两端版本与声明包一致，隔离缺包 ENV_INCOMPATIBLE",
+      "status": "PASS",
+      "elapsed_ms": 2113,
+      "timing_scope": "本机绑定用例，实机共用 T04",
+      "evidence_ref": "§4 · test_workspace_v2.py",
+      "cleanup": "UUID 目录已移除，临时授权如有均已撤销，私有元数据保留"
+    },
+    {
+      "test_id": "P2-T06",
+      "name": "受管运行",
+      "commit": "7f82b1f318cb1160afdca2fccf5686c27d257545",
+      "evidence_type": "实机 + 本机集成",
+      "environment": "两台 AutoDL Linux，SSH，独立 UUID 目录，PyTorch 2.5.1+cu124，仅 CPU 单线程",
+      "preconditions": "可信主机和实例身份已核对，用户授权隔离测试，非共享目录",
+      "steps": "分别启动参考、片段、恢复，refresh 和 logs，对照终态",
+      "expected": "有退出和进度证据",
+      "actual": "三条受管记录均 exit 0，最终 step 分别为 100、30、100。另测失败 19 和取消",
+      "status": "PASS",
+      "elapsed_ms": 4001,
+      "timing_scope": "片段及登记",
+      "evidence_ref": "§5–7 · real / cli.jsonl",
+      "cleanup": "UUID 目录已移除，临时授权如有均已撤销，私有元数据保留"
+    },
+    {
+      "test_id": "P2-T07",
+      "name": "启动幂等",
+      "commit": "4ba8ce24e1feeda6dbfe108eb2eec2a891ec4f64",
+      "evidence_type": "实机 + 本机集成",
+      "environment": "两台 AutoDL Linux，SSH，独立 UUID 目录",
+      "preconditions": "可信主机和实例身份已核对，用户授权隔离测试，非共享目录",
+      "steps": "真实启动返回后注入 SSH_TIMEOUT，同 request_id 重查，test_intent",
+      "expected": "未知时不重复启动",
+      "actual": "A 由 pending 转 unknown 再转 running，A/B 合计仅两条记录",
+      "status": "PASS",
+      "elapsed_ms": 280,
+      "timing_scope": "A 意图至首次 running 事件",
+      "evidence_ref": "§5 · s1-live / event",
+      "cleanup": "UUID 目录已移除，临时授权如有均已撤销，私有元数据保留"
+    },
+    {
+      "test_id": "P2-T08",
+      "name": "断联重观测",
+      "commit": "4ba8ce24e1feeda6dbfe108eb2eec2a891ec4f64",
+      "evidence_type": "实机",
+      "environment": "两台 AutoDL Linux，SSH，独立 UUID 目录",
+      "preconditions": "可信主机和实例身份已核对，用户授权隔离测试，非共享目录",
+      "steps": "发起 CLI 退出后新进程观察，两端分别读取终态",
+      "expected": "远端进程独立，未观测不推断失败",
+      "actual": "两端均可重查，step 8，exit 0。未断电或销毁实例",
+      "status": "PASS",
+      "elapsed_ms": 5646,
+      "timing_scope": "A 意图至 B 最终观测，共用 T16",
+      "evidence_ref": "§5 · s1-live / observed.json",
+      "cleanup": "UUID 目录已移除，临时授权如有均已撤销，私有元数据保留"
+    },
+    {
+      "test_id": "P2-T09",
+      "name": "CheckpointSet",
+      "commit": "fdc779581791ce5f0d56385f206b04cf78eab591",
+      "evidence_type": "实机 + 本机集成",
+      "environment": "两台 AutoDL Linux，SSH，独立 UUID 目录",
+      "preconditions": "可信主机和实例身份已核对，用户授权隔离测试，非共享目录",
+      "steps": "seal、verify 后变更成员，test_contract、test_bad_state_proof",
+      "expected": "拒绝缺优化器、路径逃逸、变更成员、错误恢复证据",
+      "actual": "实机先 verified 后 SOURCE_CHANGED，本机错误加载证明即使退出 0 仍失败",
+      "status": "PASS",
+      "elapsed_ms": 15237,
+      "timing_scope": "s3-set 首末事件，含清理",
+      "evidence_ref": "§4、§7 · s3-set / test_checkpoint.py",
+      "cleanup": "UUID 目录已移除，临时授权如有均已撤销，私有元数据保留"
+    },
+    {
+      "test_id": "P2-T10",
+      "name": "偏移续传",
+      "commit": "fdc779581791ce5f0d56385f206b04cf78eab591",
+      "evidence_type": "实机",
+      "environment": "两台 AutoDL Linux，SSH，独立 UUID 目录",
+      "preconditions": "可信主机和实例身份已核对，用户授权隔离测试，非共享目录",
+      "steps": "offset.run，发送 16 MiB 后断流，核对前缀后 resume 并独立 sha256sum",
+      "expected": "发送量小于 64 MiB，哈希一致",
+      "actual": "续传 50331648 B，少发 16777216 B，重复 resume 无额外写入",
+      "status": "PASS",
+      "elapsed_ms": 3325,
+      "timing_scope": "成功的续传调用",
+      "evidence_ref": "§6 · s3-live / offset.json",
+      "cleanup": "UUID 目录已移除，临时授权如有均已撤销，私有元数据保留"
+    },
+    {
+      "test_id": "P2-T11",
+      "name": "续传故障",
+      "commit": "fdc779581791ce5f0d56385f206b04cf78eab591",
+      "evidence_type": "实机 + 本机集成",
+      "environment": "两台 AutoDL Linux，SSH，独立 UUID 目录",
+      "preconditions": "可信主机和实例身份已核对，用户授权隔离测试，非共享目录",
+      "steps": "翻转 partial 字节，test_resume、test_transfer、test_capability_refusal",
+      "expected": "损坏前缀不发布，冲突和能力缺失时拒绝",
+      "actual": "实机 RESUME_PREFIX_MISMATCH。本机覆盖源变化、空间不足、活动锁、归属不明、晚到冲突、xattr 拒绝",
+      "status": "PASS",
+      "elapsed_ms": 3425,
+      "timing_scope": "本机 test_resume 时间，实机故障未单独计时",
+      "evidence_ref": "§6 · tests/e2e/offset.py 与 tests/integration",
+      "cleanup": "UUID 目录已移除，临时授权如有均已撤销，私有元数据保留"
+    },
+    {
+      "test_id": "P2-T12",
+      "name": "计划对账",
+      "commit": "fe5de9a179ed4a593e434bfc02931f950a7e8253",
+      "evidence_type": "实机 + 本机集成",
+      "environment": "两台 AutoDL Linux，SSH，独立 UUID 目录",
+      "preconditions": "可信主机和实例身份已核对，用户授权隔离测试，非共享目录",
+      "steps": "test_plan_crash，实机在 move 返回后、stage 提交前 exit 73，重开 reconcile 与 execute",
+      "expected": "dry-run 远端不写，执行中断可恢复",
+      "actual": "本机检查目录未创建。实机仅一个 Transfer，目标验证通过，历史两 Run",
+      "status": "PASS",
+      "elapsed_ms": 9756,
+      "timing_scope": "s4-live 首末事件",
+      "evidence_ref": "§5 · s4-live / stage 与 transfer",
+      "cleanup": "UUID 目录已移除，临时授权如有均已撤销，私有元数据保留"
+    },
+    {
+      "test_id": "P2-T13",
+      "name": "实验迁移",
+      "commit": "7f82b1f318cb1160afdca2fccf5686c27d257545",
+      "evidence_type": "实机",
+      "environment": "两台 AutoDL Linux，SSH，独立 UUID 目录，PyTorch 2.5.1+cu124，仅 CPU 单线程",
+      "preconditions": "可信主机和实例身份已核对，用户授权隔离测试，非共享目录",
+      "steps": "tests/e2e/phase02.py 审批迁移，撤销互访，控制器只允许 B 后复验",
+      "expected": "不再需要 A，保留同一逻辑实验",
+      "actual": "A 探测 RESOURCE_DENIED，B 校验 9596 B，独立恢复并关联 A",
+      "status": "PASS",
+      "elapsed_ms": 3959,
+      "timing_scope": "计划、授权、直传、验证与撤销",
+      "evidence_ref": "§7 · real / observations.json",
+      "cleanup": "UUID 目录已移除，临时授权如有均已撤销，私有元数据保留"
+    },
+    {
+      "test_id": "P2-T14",
+      "name": "真实训练恢复",
+      "commit": "7f82b1f318cb1160afdca2fccf5686c27d257545",
+      "evidence_type": "实机",
+      "environment": "两台 AutoDL Linux，SSH，独立 UUID 目录，PyTorch 2.5.1+cu124，仅 CPU 单线程",
+      "preconditions": "可信主机和实例身份已核对，用户授权隔离测试，非共享目录，预定相同环境零容差",
+      "steps": "tests/e2e/phase02.py 独立参考 100 步与迁移 30→31→100 对比",
+      "expected": "加载和最终六种状态摘要均匹配，loss 和 lr 精确相等",
+      "actual": "首轮两项最终摘要不符。固定 CPU 数值路径后连续两次六组均匹配，loss 差 0，学习率差 0",
+      "status": "PASS",
+      "elapsed_ms": 4320,
+      "timing_scope": "最后一轮 B 独立复验与恢复",
+      "evidence_ref": "§7 · ADR 007 与 real / observations.json",
+      "cleanup": "UUID 目录已移除，临时授权如有均已撤销，私有元数据保留"
+    },
+    {
+      "test_id": "P2-T15",
+      "name": "无副本负例",
+      "commit": "7f82b1f318cb1160afdca2fccf5686c27d257545",
+      "evidence_type": "本机模拟",
+      "environment": "本机 Linux，Python 3.12.3，SQLite 3.45.1",
+      "preconditions": "本机 pytest，独立 SQLite 与临时工作树",
+      "steps": "test_unavailable_input，迁移前仅在测试库标记 A 释放",
+      "expected": "明确 blocked",
+      "actual": "INPUT_UNAVAILABLE，执行 MIGRATION_BLOCKED，未启动目标训练",
+      "status": "PASS",
+      "elapsed_ms": 2082,
+      "timing_scope": "测试用例",
+      "evidence_ref": "tests/integration/test_migration.py",
+      "cleanup": "隔离测试目录，未触碰用户项目数据"
+    },
+    {
+      "test_id": "P2-T16",
+      "name": "并行隔离",
+      "commit": "4ba8ce24e1feeda6dbfe108eb2eec2a891ec4f64",
+      "evidence_type": "实机",
+      "environment": "两台 AutoDL Linux，SSH，独立 UUID 目录",
+      "preconditions": "可信主机和实例身份已核对，用户授权隔离测试，非共享目录",
+      "steps": "分别在两端启动 8 步任务，同期 refresh，核查各自日志和目录",
+      "expected": "两个运行同时可见且结果互不覆盖",
+      "actual": "两端同时 running，A 观测到第 2 步，B 初始无步数。最终各自 8 步 exit 0",
+      "status": "PASS",
+      "elapsed_ms": 5646,
+      "timing_scope": "同 T08",
+      "evidence_ref": "§5 · s1-live / observed.json",
+      "cleanup": "UUID 目录已移除，临时授权如有均已撤销，私有元数据保留"
+    },
+    {
+      "test_id": "P2-T17",
+      "name": "新进程交接",
+      "commit": "7f82b1f318cb1160afdca2fccf5686c27d257545",
+      "evidence_type": "实机 + 新进程",
+      "environment": "两台 AutoDL Linux，SSH，独立 UUID 目录，PyTorch 2.5.1+cu124，仅 CPU 单线程",
+      "preconditions": "可信主机和实例身份已核对，用户授权隔离测试，非共享目录",
+      "steps": "tests/e2e/phase02.py 按 task 导出，经新 CLI 分别 show、report",
+      "expected": "可解引用实验、Run、产物与计划，排除参考组与私有连接",
+      "actual": "交接两 Run，私有报告三 Run。清理后冷安装 CLI 重查历史成功，无可用位置",
+      "status": "PASS",
+      "elapsed_ms": 369,
+      "timing_scope": "交接、重查与目录扫描",
+      "evidence_ref": "§7、§12 · real / handoff.json",
+      "cleanup": "UUID 目录已移除，临时授权如有均已撤销，私有元数据保留"
+    },
+    {
+      "test_id": "P2-T18",
+      "name": "独立 Agent",
+      "commit": "7f82b1f318cb1160afdca2fccf5686c27d257545",
+      "evidence_type": "未执行",
+      "environment": "独立 Agent",
+      "preconditions": "需用户授权独立接力",
+      "steps": "只共享最小 handoff，再由独立 Agent 验证并接手",
+      "expected": "不同 Agent 完成下一步",
+      "actual": "未单独授权，未调用第二 Agent",
+      "status": "NOT_RUN",
+      "elapsed_ms": null,
+      "timing_scope": "无",
+      "evidence_ref": "§11",
+      "cleanup": "无"
+    },
+    {
+      "test_id": "P2-T19",
+      "name": "安全与轻量",
+      "commit": "7f82b1f318cb1160afdca2fccf5686c27d257545",
+      "evidence_type": "实机 + 代码与归档审查",
+      "environment": "两台 AutoDL Linux，SSH，独立 UUID 目录",
+      "preconditions": "可信主机和实例身份已核对，用户授权隔离测试，非共享目录",
+      "steps": "检查独占权限、状态与临时目录、项目、全部 Git 引用、索引、归档、wheel、授权撤销和清理回执",
+      "expected": "无完整远端测试载荷，无已知敏感项，清理可核查",
+      "actual": "末次实机扫描 2550 项，状态库 0600，目录 0700，7 轮 14 目录和 5 次授权均已清理，历史与打包扫描通过",
+      "status": "PASS",
+      "elapsed_ms": 699,
+      "timing_scope": "最后一轮实机清理，其他复核未单计",
+      "evidence_ref": "§10 · audit-result.json 与 fixture.jsonl",
+      "cleanup": "UUID 目录已移除，临时授权如有均已撤销，私有元数据保留"
+    },
+    {
+      "test_id": "P2-T20",
+      "name": "冷安装和实机复现",
+      "commit": "7f82b1f318cb1160afdca2fccf5686c27d257545",
+      "evidence_type": "本机 + 模拟网络 + 实机连接检查",
+      "environment": "本机 Linux，Python 3.12.3，SQLite 3.45.1，本机 PyTorch 2.15.0+cpu，原双机端点",
+      "preconditions": "空 venv 从 wheel 安装，双机需可达",
+      "steps": "冷安装，init、doctor、完整测试、local_cpu.py、旧实机状态重查、双机 SSH 预检",
+      "expected": "已安装 wheel 在真实双机再跑核心演示",
+      "actual": "冷安装、45 项及本机真实 CPU 训练通过，原两端均在认证前拒绝连接，未完成双机 wheel 复跑",
+      "status": "BLOCKED",
+      "elapsed_ms": 27372,
+      "timing_scope": "仅本机隔离 CPU 流程",
+      "evidence_ref": "§9 · local-cold / observations.json 与 post-s5-availability",
+      "cleanup": "本机两目录和临时模型已清理，未新建远端会话"
+    }
+  ],
+  "evidence_type": [
+    "本机",
+    "集成与故障模拟",
+    "双机 AutoDL",
+    "wheel 冷安装",
+    "归档与代码审查"
+  ],
+  "counts": {
+    "PASS": 18,
+    "FAIL": 0,
+    "BLOCKED": 1,
+    "NOT_RUN": 1
+  },
+  "phase01_regression": {
+    "original_auto_tests": 29,
+    "retained": 29,
+    "source_pass": 45,
+    "wheel_pass": 45,
+    "scope": "全部原自动化用例复跑。下列历史状态来自 Phase 01，复核范围按行列出，不代表重新执行全部旧实机验收。",
+    "rows": [
+      {
+        "test_id": "T01",
+        "name": "安装与 CLI",
+        "historical_status": "PASS",
+        "scope": "init / doctor / 冷安装"
+      },
+      {
+        "test_id": "T02",
+        "name": "持久化",
+        "historical_status": "PASS",
+        "scope": "test_restart 与实机历史重开"
+      },
+      {
+        "test_id": "T03",
+        "name": "幂等",
+        "historical_status": "PASS",
+        "scope": "test_resource 与快照幂等"
+      },
+      {
+        "test_id": "T04",
+        "name": "输入与身份",
+        "historical_status": "PASS",
+        "scope": "test_config_change_stops、分类与路径"
+      },
+      {
+        "test_id": "T05",
+        "name": "两个资源",
+        "historical_status": "PASS",
+        "scope": "实机 A/B 及标记"
+      },
+      {
+        "test_id": "T06",
+        "name": "能力和拓扑",
+        "historical_status": "PASS",
+        "scope": "A→B 实机。反向沿用历史"
+      },
+      {
+        "test_id": "T07",
+        "name": "远端登记",
+        "historical_status": "PASS",
+        "scope": "实机成员哈希登记"
+      },
+      {
+        "test_id": "T08",
+        "name": "跨机迁移",
+        "historical_status": "PASS",
+        "scope": "实机 direct，本机 relay"
+      },
+      {
+        "test_id": "T09",
+        "name": "本地轻量性",
+        "historical_status": "PASS",
+        "scope": "项目与状态目录复查"
+      },
+      {
+        "test_id": "T10",
+        "name": "中断恢复",
+        "historical_status": "PASS",
+        "scope": "实机偏移续传，旧 retry 由本机回归"
+      },
+      {
+        "test_id": "T11",
+        "name": "冲突和校验",
+        "historical_status": "PASS",
+        "scope": "本机冲突和损坏"
+      },
+      {
+        "test_id": "T12",
+        "name": "离线与释放",
+        "historical_status": "PASS",
+        "scope": "本机模拟释放与实机限制 A 访问"
+      },
+      {
+        "test_id": "T13",
+        "name": "并行隔离",
+        "historical_status": "PASS",
+        "scope": "双机并行与本机手工任务"
+      },
+      {
+        "test_id": "T14",
+        "name": "崩溃一致性",
+        "historical_status": "PASS",
+        "scope": "本机发布后崩溃与实机迁移中断"
+      },
+      {
+        "test_id": "T15",
+        "name": "安全检查",
+        "historical_status": "PASS",
+        "scope": "全引用扫描与实机清理"
+      },
+      {
+        "test_id": "T16",
+        "name": "最小交接",
+        "historical_status": "PASS",
+        "scope": "实机交接与冷安装历史重读"
+      }
+    ]
+  },
+  "wheel_sha256": "f3c0cf50aa206239c267e49c12c82cb9490297d1cdb8b5420768ae4300c41cbd",
+  "offset": {
+    "mode": "direct",
+    "attempt_number": 2,
+    "verified_prefix_bytes": 16777216,
+    "bytes_sent_this_attempt": 50331648,
+    "bytes_total": 67108864,
+    "elapsed_ms": 3325,
+    "sha256": "e79ab93d9c1f05a394004f384bbbea6bbcfc5f79a5b3e6bb1f010ef0e299ddf0",
+    "first_ms": 1355,
+    "corrupt_prefix": "RESUME_PREFIX_MISMATCH"
+  },
+  "real_training": {
+    "elapsed_ms": {
+      "setup": 1938,
+      "reference": 3009,
+      "source": 4001,
+      "migration": 3959,
+      "recovery": 4320,
+      "handoff": 369,
+      "cleanup": 699
+    },
+    "commands": 35,
+    "cleanup": "verified",
+    "initial_db_bytes": 237568,
+    "initial_local_bytes": 275856,
+    "reference": {
+      "start_step": 0,
+      "first_step": 1,
+      "final_step": 100,
+      "loaded": null,
+      "final": {
+        "model": "deff16bb97d5b7b4b98d8f9eeca05f09d611c291409c47645ea20774aa4e4df3",
+        "optimizer": "0443d6ecfdfa4db3d2118cbe3cf7a566e8252ee444e8f424c0386e8912eb7149",
+        "scheduler": "eeaa1783f8b1a1d107b4323380d85f9025552a80a1be36cbc45e2c37e2eb6eb1",
+        "rng": "bbb228f5b9cdbfca59fdfb21b424c335bfe16909760f01745c2184f6226cfe33",
+        "global_step": "041e5704fe90f2f897fdad6c7d46637c360bcda6b259267fbec90b2e170f389d",
+        "data_cursor": "91c2a5652b88665d5de623e946a59451f7527d2c704c30a5650cc10bb225ff02"
+      },
+      "loss": 0.24377945471631238,
+      "lr": 0.0027249052503906246,
+      "device": "cpu",
+      "threads": 1,
+      "framework": "2.5.1+cu124"
+    },
+    "source": {
+      "start_step": 0,
+      "first_step": 1,
+      "final_step": 30,
+      "loaded": null,
+      "final": {
+        "model": "afd603a4b2f92a502e306e01af1105513217ab5e3fb5f7b281522c4b5c17ffc8",
+        "optimizer": "91890587389cf2f2c06480c2581553f82e419e927772108f41986d1507ef4fb0",
+        "scheduler": "3faecda002a254f3e90e9531b6506e01b1d1ba5629bb5b5e89686e1d6e94e606",
+        "rng": "517deb8e024531a9ff67be3701ec93d6d1f7124ad8a0a023cb3f13bdba16f8d9",
+        "global_step": "210d181e850e98550166ae277df087f9d815a97aa992459f65c50780f0bdda1e",
+        "data_cursor": "253517b2f4284ee32e55898a91cbba76cde6fd75f44c2c02b6678a43de326740"
+      },
+      "loss": 0.4138639759077696,
+      "lr": 0.0072250000000000005,
+      "device": "cpu",
+      "threads": 1,
+      "framework": "2.5.1+cu124"
+    },
+    "size_bytes": 9596,
+    "sha256": "3e0166cb6423897e548738c6d50d6761b02857e8c65b79d8cacf2726246d8853",
+    "direct_ms": 1028,
+    "denial": "RESOURCE_DENIED",
+    "resumed": {
+      "start_step": 30,
+      "first_step": 31,
+      "final_step": 100,
+      "loaded": {
+        "model": "afd603a4b2f92a502e306e01af1105513217ab5e3fb5f7b281522c4b5c17ffc8",
+        "optimizer": "91890587389cf2f2c06480c2581553f82e419e927772108f41986d1507ef4fb0",
+        "scheduler": "3faecda002a254f3e90e9531b6506e01b1d1ba5629bb5b5e89686e1d6e94e606",
+        "rng": "517deb8e024531a9ff67be3701ec93d6d1f7124ad8a0a023cb3f13bdba16f8d9",
+        "global_step": "210d181e850e98550166ae277df087f9d815a97aa992459f65c50780f0bdda1e",
+        "data_cursor": "253517b2f4284ee32e55898a91cbba76cde6fd75f44c2c02b6678a43de326740"
+      },
+      "final": {
+        "model": "deff16bb97d5b7b4b98d8f9eeca05f09d611c291409c47645ea20774aa4e4df3",
+        "optimizer": "0443d6ecfdfa4db3d2118cbe3cf7a566e8252ee444e8f424c0386e8912eb7149",
+        "scheduler": "eeaa1783f8b1a1d107b4323380d85f9025552a80a1be36cbc45e2c37e2eb6eb1",
+        "rng": "bbb228f5b9cdbfca59fdfb21b424c335bfe16909760f01745c2184f6226cfe33",
+        "global_step": "041e5704fe90f2f897fdad6c7d46637c360bcda6b259267fbec90b2e170f389d",
+        "data_cursor": "91c2a5652b88665d5de623e946a59451f7527d2c704c30a5650cc10bb225ff02"
+      },
+      "loss": 0.24377945471631238,
+      "lr": 0.0027249052503906246,
+      "device": "cpu",
+      "threads": 1,
+      "framework": "2.5.1+cu124"
+    },
+    "files_scanned": 2550,
+    "db_bytes": 270336,
+    "local_bytes": 1931179,
+    "post_cleanup": [
+      "unavailable"
+    ]
+  },
+  "local_cold_cpu": {
+    "version": "2.15.0+cpu",
+    "elapsed_ms": 27372,
+    "status": "PASS",
+    "network": "simulated",
+    "checkpoint": "temporary synthetic files on same host, removed"
+  },
+  "manual_comparison": "NOT_RUN",
+  "limitations": [
+    "P2-T20 的双机冷安装复跑仍阻塞，历史实机通过不能替代。",
+    "未测试独立 Agent 接力和人工 Git + SSH 对照。",
+    "仅 direct 支持续传，relay 只能重新发送。",
+    "信任同 UID、工作树、解释器及训练代码，兼容性只覆盖声明的包。",
+    "本例结果只适用于给定版本及 CPU 数值设置，未验证 GPU 或任意框架。"
+  ],
+  "artifact_state_at_observation": {
+    "before_cleanup": "双机两处 hash verified，训练加载 validated",
+    "after_cleanup": "两位置 missing，集合 unavailable，历史 resume_validation verified"
+  },
+  "cleanup": {
+    "sessions": 7,
+    "revoke": 5,
+    "test_dirs_absent": 14,
+    "checked_files": 2696
+  },
+  "next_actions": [
+    "确认原双机运行状态及 SSH 端点，复核指纹和实例身份。",
+    "在现有授权范围内使用冷安装 wheel 运行双机示例并完成清理，更新 T20。",
+    "单独记录 Git + SSH 对照。获授权后再验证第二 Agent。"
+  ]
+}

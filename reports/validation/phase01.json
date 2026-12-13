@@ -7,6 +7,7 @@
   "github_sync": {
     "repository": "YuLong",
     "visibility": "private",
+    "visibility_at_phase02_review": "public",
     "milestone_commits": 7,
     "s6_commit": "1e73e6abdd085c369cc403f8ec819df1058b4d48",
     "s6_tree": "936219a8d494607e771f9f284fb2260caad5f1e6",
