@@ -37,3 +37,10 @@ observations.json
 handoff.json
 ssh_config
 *.sock
+
+YuLong_Phase02_Development_Spec*
+*.pth
+*.bundle
+.yulong/
+*.jsonl
+*.safetensors

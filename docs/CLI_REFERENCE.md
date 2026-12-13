@@ -31,3 +31,6 @@
 专用密钥可在注册时传入 `--identity-file PATH`。仅接受当前用户独占的普通文件，数据库只存本地路径引用。受口令保护的密钥先在可信终端用 ssh-add 解锁。若已有合适的 SSH alias，无需此选项。首次认证或密钥部署由用户控制，不会自动修改长期授权。
 
 使用 --json 时，成功结果写入 stdout，失败对象写入 stderr。参数错误退出 2，业务错误退出 1。常见错误码包括 SSH_UNREACHABLE、SSH_TIMEOUT、DNS_FAILED、AUTH_REQUIRED、HOST_KEY_UNKNOWN、HOST_IDENTITY_MISMATCH、SOURCE_CHANGED、TARGET_BUSY、TARGET_CONFLICT、INSUFFICIENT_SPACE、CHECKSUM_MISMATCH、TRANSFER_INTERRUPTED。每次操作使用原业务对象 ID 关联，失败的传输可按 transfer_id 查询。
+
+## Phase 02
+版本迁移与命令演进见 ADR 003，Phase 01 命令继续兼容。
