@@ -47,3 +47,5 @@ run start --experiment ID --workspace ID --request-id KEY 在已验证的远端�
 checkpoint register --run ID [--manifest ABS]、checkpoint show ID、checkpoint verify ID --resource ALIAS。约定 YULONG_RUN_DIR/manifest.json，成员为同目录普通文件，封存时声明 sealed=true、schema_version=1、run_id、experiment_id、step、format、members。成员含 path、size、sha256、roles 及一个 entry=true 的加载入口。配置 checkpoint 的训练段结束时自动核验。byte_integrity 与 resume_validation 分离。
 
 0.0.2 取代旧版续传说明。transfer resume ID [--limit-kib N] 只支持 direct 的同一 UUID、同一已归属 partial，重复完成幂等。status 输出 observed_bytes、verified_prefix_bytes、bytes_sent_this_attempt、attempt_number。TRANSFER_IDLE 或控制断开先 reconcile，前缀损坏需确认后 retry。relay 仍拒绝 resume。YULONG_CONNECT_TIMEOUT、YULONG_IDLE_TIMEOUT、YULONG_TOTAL_TIMEOUT 分别控制 SSH 连接、流等待和复制上限秒数，默认 7、120、3600。执行前检查锁、xattr、硬链接与 fsync，缺失能力请更换目标文件系统。
+
+migration plan --experiment ID --checkpoint ID --to-workspace ID [--mode direct|relay] [--peer-config ABS] 使用目标最新快照，默认 direct，远端只读。migration show ID 查看计划。migration execute ID --approve 准备依赖，migration reconcile ID 对账，migration resume-run ID --approve 另行开始恢复。cancel ID 取消未完成计划并保留已验副本。checked 后目标变化会阻塞。YULONG_ALLOWED_RESOURCES 可将测试控制器限制到逗号分隔的资源别名。该限制不代替操作系统访问控制。

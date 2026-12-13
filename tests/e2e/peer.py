@@ -83,7 +83,7 @@ def record(db, name, value):
         json.dump(value, f)
 
 
-def authorize(db, session, src, dst, known_hosts):
+def authorize(db, session, src, dst, known_hosts, artifact_ids=()):
     ep = resources.endpoint(db, db.get("resource", dst)["id"])
     key = f"[{ep['host']}]:{ep['port']}" if ep["port"] != 22 else ep["host"]
     lines = [
@@ -99,7 +99,14 @@ def authorize(db, session, src, dst, known_hosts):
         dict(session=session, src=src, dst=dst, config=data["config"]),
     )
     try:
-        script = Path(worker.__file__).read_text() + "\n" + REMOTE + "\n" + GUARD
+        from uuid import UUID
+
+        guard = GUARD
+        if artifact_ids:
+            allowed = tuple("code/.yulong/inputs/" + str(UUID(a)) for a in artifact_ids)
+            guard = guard.replace('("sample.pt","recovery.pt")', repr(allowed))
+            check(repr(allowed) in guard, "GUARD_SETUP")
+        script = Path(worker.__file__).read_text() + "\n" + REMOTE + "\n" + guard
         grant = invoke(db, session, dst, "grant", public=data["public"], script=script)
     except BaseException:
         invoke(db, session, src, "erase")

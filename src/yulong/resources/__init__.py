@@ -57,6 +57,8 @@ def register(
 
 def active(db, ref, verified=True):
     r = db.get("resource", ref)
+    allowed = os.getenv("YULONG_ALLOWED_RESOURCES")
+    check(allowed is None or r["alias"] in allowed.split(","), "RESOURCE_DENIED")
     check(r["lifecycle"] == "registered", "RESOURCE_INACTIVE")
     check(r["connectivity"] != "identity_mismatch", "HOST_IDENTITY_MISMATCH")
     if verified:
