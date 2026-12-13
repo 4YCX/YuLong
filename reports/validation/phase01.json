@@ -2,8 +2,16 @@
   "version": "0.0.1",
   "date": "2026-12-13",
   "branch": "main",
-  "github": "BLOCKED",
-  "github_reason": "AUTH_REQUIRED",
+  "github": "PASS",
+  "github_reason": null,
+  "github_sync": {
+    "repository": "YuLong",
+    "visibility": "private",
+    "milestone_commits": 7,
+    "s6_commit": "1e73e6abdd085c369cc403f8ec819df1058b4d48",
+    "s6_tree": "936219a8d494607e771f9f284fb2260caad5f1e6",
+    "verified": true
+  },
   "agent_to_agent": "NOT_RUN",
   "training_recovery": "NOT_RUN",
   "offset_resume": "UNSUPPORTED",

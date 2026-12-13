@@ -22,4 +22,4 @@
 
 隔离开发环境 pip 24.3.1、setuptools 75.6.0、wheel 0.45.1、pytest 8.3.4、ruff 0.9.10、iniconfig 2.3.1、packaging 26.4、pluggy 1.7.0。另从本地 wheel 安装到干净环境验证，运行依赖为标准库、Linux 与系统 OpenSSH。
 
-GitHub 的 CLI 和浏览器均未登录。使用官方元数据核对 GitHub 主机密钥后，SSH 默认端口握手超时，备用端口现有公钥认证被拒绝。个人仓库列表仅可见公开仓库，私有仓库同名情况未知。没有创建或推送远端仓库。
+S0 时 GitHub 的 CLI 和浏览器均未登录。使用官方元数据核对 GitHub 主机密钥后，SSH 默认端口握手超时，备用端口现有公钥认证被拒绝。随后用户完成设备授权。通过已认证的 GitHub API 核实仓库归属和名称可用性，创建私有仓库 YuLong，经 HTTPS 推送 main，并通过 Git 和 API 双重核对 S6 提交。
