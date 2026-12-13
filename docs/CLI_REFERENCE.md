@@ -39,3 +39,7 @@
 
 - workspace bind --project NAME [--resource ALIAS] --path ABS，省略资源表示本地。list --project NAME、show ID、inspect ID 查看。
 - workspace snapshot ID --python ABS [--config REL] [--package NAME ...]。仅指定包纳入兼容检查，配置上限 1 MiB。checkout ID --source ABS --commit SHA 只从当前机器的已批准 Git 目录克隆至不存在的绑定路径。脏目录可记录，不能自动执行。
+
+experiment add --task ID --spec FILE、experiment list --task ID、experiment show ID。JSON 至多 16 KiB，schema_version=1，必填 name、snapshot、argv、target_steps。仅接受 python 加 Git 跟踪的入口文件及显式参数。progress=jsonl 从 YULONG_RUN_DIR/progress.jsonl 读取 step。segment_steps 可短于目标。相同定义幂等，变更生成新版本。
+
+run start --experiment ID --workspace ID --request-id KEY 在已验证的远端运行。建议每次意图传唯一稳定 KEY，回执丢失复用原 KEY。run show|refresh|cancel ID、run logs ID --tail 50。日志上限 32 KiB 和 200 行，仅私下查看。执行终态以 execution_state 为准，取消映射到旧版 interrupted。unknown 观测不代表失败。未指定协议时无百分比。

@@ -1,6 +1,7 @@
 """Explicit task and run history. No execution or monitoring of user commands."""
 
 from yulong.core import check, label, now, remote_path
+from yulong import execution
 
 TASK = ("pending", "running", "blocked", "completed", "failed", "cancelled")
 RUN = ("planned", "running", "succeeded", "failed", "interrupted", "unknown")
@@ -14,7 +15,10 @@ def configure(groups, commands):
         task[name].add_argument("--project", required=True)
     task["update"].add_argument("id")
     task["update"].add_argument("--status", choices=TASK, required=True)
-    run = commands(groups.add_parser("run"), "add update list")
+    run = commands(
+        groups.add_parser("run"), "add update list start show refresh logs cancel"
+    )
+    execution.configure(run)
     for name in ("add", "list"):
         run[name].add_argument("--task", required=True)
     for key in ("resource", "agent", "summary", "cwd", "resumed-from"):
@@ -27,6 +31,8 @@ def configure(groups, commands):
 
 
 def execute(db, a):
+    if a.group == "run" and a.action not in ("add", "update", "list"):
+        return execution.execute(db, a)
     with db.tx():
         if a.group == "task":
             if a.action == "update":
@@ -50,6 +56,7 @@ def execute(db, a):
             )
         if a.action == "update":
             run = db.get("run", a.id)
+            check(run["kind"] == "manual", "MANAGED_RUN")
             fields = {}
             if a.status:
                 check(not run["ended_at"] or a.status == run["status"], "RUN_CLOSED")

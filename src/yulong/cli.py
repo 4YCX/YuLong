@@ -11,6 +11,7 @@ from yulong import resources
 from yulong import artifacts
 from yulong import transfers
 from yulong import workspace, reporting
+from yulong import experiments
 from yulong.workspace import bindings
 
 
@@ -63,11 +64,14 @@ def parser():
     transfers.configure(groups, commands)
     workspace.configure(groups, commands)
     bindings.configure(groups, commands)
+    experiments.configure(groups, commands)
     reporting.configure(groups, commands)
     return p
 
 
 def execute(db, a):
+    if a.group == "experiment":
+        return experiments.execute(db, a)
     if a.group == "workspace":
         return bindings.execute(db, a)
     if a.group in ("task", "run"):
