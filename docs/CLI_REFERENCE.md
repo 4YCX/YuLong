@@ -55,3 +55,5 @@ status / report --project NAME --json 是私有视图，含路径、spec 和全�
 ## Phase 03
 
 S0 决定沿用原 argparse、--state-dir 与 --json 契约。新增 workflow 管理计划与执行，controller 只推进选定执行，view 提供本地投影，gui 可选。下列命令以各里程碑实测记录为准。
+
+0.0.3 的 init 仍返回 schema=1，database_version=3。workflow import --project NAME --spec FILE 每次建立新版本，同名归入同一工作流。workflow show WORKFLOW、validate REVISION、plan REVISION [--request-id KEY]、approve EXECUTION --digest SHA。plan 仅创建本地计划，digest 是该输出的摘要。规格为 UTF-8 JSON，最多 128 KiB、200 节点和 1000 条边。按优先级降序、再按导入顺序排序。

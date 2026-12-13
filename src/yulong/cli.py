@@ -12,7 +12,7 @@ from yulong import artifacts
 from yulong import transfers
 from yulong import workspace, reporting
 from yulong import experiments
-from yulong import recovery
+from yulong import recovery, orchestration
 from yulong.artifacts import checkpoints
 from yulong.workspace import bindings
 
@@ -48,7 +48,7 @@ def commands(parser, names):
 
 def parser():
     p = Parser(prog="yulong", description="YuLong · Personal AI Infrastructure")
-    p.add_argument("--version", action="version", version="0.0.2")
+    p.add_argument("--version", action="version", version="0.0.3")
     p.add_argument("--state-dir", default=state_dir())
     p.add_argument(
         "--json",
@@ -69,11 +69,14 @@ def parser():
     experiments.configure(groups, commands)
     recovery.configure(groups, commands)
     checkpoints.configure(groups, commands)
+    orchestration.configure(groups, commands)
     reporting.configure(groups, commands)
     return p
 
 
 def execute(db, a):
+    if a.group in ("workflow", "controller", "view"):
+        return orchestration.execute(db, a)
     if a.group == "migration":
         return recovery.execute(db, a)
     if a.group == "checkpoint":
@@ -93,7 +96,7 @@ def execute(db, a):
     if a.group == "resource":
         return resources.execute(db, a)
     if a.group == "init":
-        return {"schema": 1, "database_version": 2, "version": "0.0.2"}
+        return {"schema": 1, "database_version": 3, "version": "0.0.3"}
     if a.group == "doctor":
         return {
             "python": platform.python_version(),
@@ -118,7 +121,14 @@ def main():
         with closing(db.conn):
             result = execute(db, a)
         print(result if isinstance(result, str) else dump(result))
-    except (Error, sqlite3.Error, OSError, ValueError, KeyboardInterrupt) as e:
+    except (
+        Error,
+        sqlite3.Error,
+        OSError,
+        ValueError,
+        RecursionError,
+        KeyboardInterrupt,
+    ) as e:
         error = (
             e
             if isinstance(e, Error)

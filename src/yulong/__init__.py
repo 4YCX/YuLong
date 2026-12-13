@@ -1,1 +1,1 @@
-"""YuLong Phase 01."""
+"""YuLong Personal AI Infrastructure."""

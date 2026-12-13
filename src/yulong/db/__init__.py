@@ -1,7 +1,7 @@
 """SQLite repository. Only internal, constant identifiers are interpolated."""
 
 import sqlite3
-from . import v2
+from . import v2, v3
 import os
 from pathlib import Path
 from contextlib import contextmanager
@@ -55,6 +55,7 @@ TABLES = (
     "location",
     "transfer",
     *v2.TABLES,
+    *v3.TABLES,
 )
 
 
@@ -79,7 +80,7 @@ class DB:
         self.conn.execute("PRAGMA journal_mode=WAL")
         with self.tx():
             version = self.conn.execute("PRAGMA user_version").fetchone()[0]
-            check(version <= 2, "SCHEMA_TOO_NEW")
+            check(version <= 3, "SCHEMA_TOO_NEW")
             if version == 0:
                 for sql in SCHEMA.split(";"):
                     if sql.strip():
@@ -87,6 +88,8 @@ class DB:
                 self.conn.execute("PRAGMA user_version=1")
             if version < 2:
                 v2.migrate(self.conn, path, version == 1)
+            if version < 3:
+                v3.migrate(self.conn, path, version == 2)
 
     @contextmanager
     def tx(self):
@@ -156,6 +159,10 @@ class DB:
 
 def audit(fields):
     keys = (
+        "state",
+        "blocker",
+        "action",
+        "slots",
         "lifecycle",
         "connectivity",
         "status",

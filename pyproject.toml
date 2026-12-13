@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "yulong-infra"
-version = "0.0.2"
+version = "0.0.3"
 description = "Personal AI Infrastructure — remote resource and artifact records"
 requires-python = ">=3.11"
 dependencies = []
