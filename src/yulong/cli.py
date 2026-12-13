@@ -8,6 +8,7 @@ from contextlib import closing
 from yulong.core import Error, dump, state_dir
 from yulong.db import DB
 from yulong import resources
+from yulong import artifacts
 
 
 def commands(parser, names):
@@ -33,10 +34,13 @@ def parser():
     add.add_argument("--name", required=True)
     add.add_argument("--description", default="")
     resources.configure(groups, commands)
+    artifacts.configure(groups, commands)
     return p
 
 
 def execute(db, a):
+    if a.group == "artifact":
+        return artifacts.execute(db, a)
     if a.group == "resource":
         return resources.execute(db, a)
     if a.group == "init":
