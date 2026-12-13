@@ -85,6 +85,16 @@ def plan(db, eid, cid, bid, mode="direct", config=None):
         risks=[],
         files=[],
     )
+    owned = db.rows(
+        "SELECT a.item_id FROM attempt a JOIN run r ON r.request_id=a.request_id WHERE r.id=?",
+        r["id"],
+    )
+    if owned:
+        details.update(
+            workflow_item=owned[0]["item_id"],
+            target_snapshot=target["id"],
+            capacity=resource["max_managed_slots"],
+        )
     reason = None
     try:
         contract = json.loads(e["spec"]).get("checkpoint", {})
@@ -190,6 +200,22 @@ def validate(db, p):
     d = p["details"]
     check(bindings.digest(d) == p["plan_digest"], "PLAN_CHANGED")
     e = db.get("experiment", p["experiment_id"])
+    if d.get("workflow_item"):
+        current = db.get("item", d["workflow_item"])
+        latest = db.one(
+            "SELECT id FROM snapshot WHERE binding_id=? ORDER BY rowid DESC LIMIT 1",
+            d["workspace"],
+        )
+        check(
+            current["migration_id"] == p["id"]
+            and latest["id"] == p["snapshot_id"] == d["target_snapshot"]
+            and db.get("resource", d["resource_id"])["max_managed_slots"]
+            == d["capacity"]
+            and e["spec_digest"]
+            == bindings.digest(json.loads(e["spec"]))
+            == d["spec_digest"],
+            "PLAN_STALE",
+        )
     b, profile = compatible(db, e, p["snapshot_id"])
     check(
         db.get("resource", b["resource_id"])["identity_evidence"]
@@ -255,9 +281,11 @@ def ready(db, p):
 
 
 def apply(db, pid, approve=False, reconcile=False, cancel=False, *, workflow_item=None):
-    linked = db.rows("SELECT id FROM item WHERE migration_id=?", pid)
-    check(not linked or linked[0]["id"] == workflow_item, "WORKFLOW_APPROVAL_REQUIRED")
     p = show(db, pid)
+    owner = p["details"].get("workflow_item")
+    check(owner == workflow_item, "WORKFLOW_APPROVAL_REQUIRED")
+    if owner:
+        check(db.get("item", owner)["migration_id"] == pid, "PLAN_STALE")
     with engine.lock(db, p["id"]):
         p = show(db, pid)
         if cancel:
@@ -322,12 +350,13 @@ def resume(db, pid, approve, *, attempt_id=None):
     check(approve, "APPROVAL_REQUIRED")
     p = show(db, pid)
     check(p["status"] == "ready", "MIGRATION_BLOCKED")
-    linked = db.rows("SELECT id FROM item WHERE migration_id=?", pid)
-    if linked:
+    owner = p["details"].get("workflow_item")
+    if owner:
         check(attempt_id, "WORKFLOW_APPROVAL_REQUIRED")
         a = db.get("attempt", attempt_id)
         check(
-            a["item_id"] == linked[0]["id"]
+            a["item_id"] == owner
+            and db.get("item", owner)["migration_id"] == pid
             and a["migration_id"] == pid
             and not a["finished_at"],
             "PLAN_STALE",

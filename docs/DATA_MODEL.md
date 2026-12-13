@@ -15,3 +15,12 @@ schema v1 见 src/yulong/db/__init__.py，SQLite user_version 在 BEGIN IMMEDIAT
 - experiment 属于 task，绑定源快照。spec_digest 去重，同名变更增加 revision。dependency 引用同项目 artifact。run.kind 旧记录默认为 manual。managed 的 request_id、migration_id 各自唯一，恢复关联父 Run 并使用目标 snapshot。
 - checkpoint 按 run、step 唯一。member 保存 Artifact、角色及加载入口。byte_integrity 的读取结果按每个成员最新位置计算，resume_validation 表示协议证明的历史验证结果。成功后清理仍保留原证据。
 - migration 固定快照、来源、依赖、风险与计划摘要。stage 按 ordinal 顺序执行。transfer.stage_id 唯一，按同一 Transfer 记录实测发送量和最近验证的偏移。无法可靠计量的字段保留 null。
+
+## user_version 3
+
+在写锁（`BEGIN IMMEDIATE`）内做含 WAL 的 `before-v3-*.sqlite3` 备份并校验后增量升级，见 [src/yulong/db/v3.py](src/yulong/db/v3.py) 与 ADR 009。
+
+- resource 新增 `max_managed_slots`（默认 1，范围 1–64）；run 新增 `declared_slots`（默认 0），不覆盖既有 `task.status` 手工语义。
+- `workflow` 在项目内按名称唯一；`revision` 保存不可变 DAG 规格与摘要；`node` 和 `edge` 通过 `(revision_id, id/key)` 复合外键约束版本一致性与无自环。
+- `flow` 记录批准计划、摘要、幂等 `request_id` 与整体状态；`item` 对应节点执行实例与阻塞/观测；`attempt` 通过部分唯一索引限制单节点同时至多一个活动尝试并关联 `run_id` 或 `migration_id`；`reservation` 通过 `released_at IS NULL` 部分唯一索引约束跨项目全局槽位预算。
+- `approval` 记录计划批准、人工门控与工作流迁移双审批；`controller` 记录当前执行控制器属主、代数（generation）与心跳；`guard_*` 触发器保护不可变计划与标识外键不被改写或删除。

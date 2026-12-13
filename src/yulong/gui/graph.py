@@ -16,6 +16,7 @@ from .widgets import (
     fill,
     label,
     clean,
+    ask,
 )
 
 
@@ -148,6 +149,7 @@ class Editor(W.QDialog):
             line(
                 label("目标工作区 / 快照"),
                 self.target,
+                button("分配详情", "targetDetail", self.details),
                 label("优先级"),
                 self.priority,
                 label("槽位"),
@@ -181,6 +183,35 @@ class Editor(W.QDialog):
         self.exp.currentIndexChanged.connect(self.preselect)
         self.experiments()
         self.sync()
+
+    def details(self):
+        if not self.target.currentData():
+            self.warning.setText("请先选择实验和目标工作区")
+            return
+        w = self.parent()
+        snapshot = w.ids[self.target.currentData()]
+        binding = w.ids[snapshot["binding_id"]]
+        r = w.ids[binding["resource_id"]]
+        inputs = [
+            d["artifact_id"]
+            for d in self.v["dependencies"]
+            if d["experiment_id"] == self.exp.currentData()
+        ]
+        ask(
+            self,
+            "分配预检 · 最后观测",
+            data=dict(
+                resource=r,
+                workspace=binding,
+                snapshot=snapshot,
+                experiment=w.ids[self.exp.currentData()],
+                required_inputs=inputs,
+                locations=[
+                    x for x in self.v["locations"] if x["artifact_id"] in inputs
+                ],
+            ),
+            hint="请核对生命周期、连接时间、输入和配置。启动时会重新验证。",
+        )
 
     def experiments(self):
         fill(

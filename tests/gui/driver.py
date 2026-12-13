@@ -19,16 +19,39 @@ def wait_for(fn, limit=15):
     raise AssertionError("GUI timeout")
 
 
+def timed(action):
+    def measure(self, *args, **kw):
+        start = time.monotonic()
+        previous = self.active
+        try:
+            return action(self, *args, **kw)
+        finally:
+            self.active = previous + time.monotonic() - start
+
+    return measure
+
+
 class Driver:
     def __init__(self, root):
         self.actions = []
+        self.active = 0
         self.errors = []
         self.completed = []
         self.beats = []
         self.t = time.monotonic()
         self.timer = C.QTimer()
         self.timer.setInterval(40)
-        self.timer.timeout.connect(lambda: self.beats.append(time.monotonic()))
+        self.worker_intervals = []
+        self.observed_job = None
+
+        def heartbeat():
+            t = time.monotonic()
+            if self.observed_job is not None and self.observed_job in self.w.pending:
+                self.worker_intervals.append(t - self.beats[-1])
+            self.beats.append(t)
+            self.observed_job = next(iter(self.w.pending), None)
+
+        self.timer.timeout.connect(heartbeat)
         self.timer.start()
         self.w = Window(root)
         self.w.show()
@@ -44,23 +67,28 @@ class Driver:
     def stats(self):
         return dict(
             events=self.actions,
+            active_s=self.active,
             startup_s=self.startup,
             idle_kib=self.idle_rss,
             rss_kib=rss(),
             max_heartbeat_ms=1000
             * max((y - x for x, y in zip(self.beats, self.beats[1:])), default=0),
             heartbeat_count=len(self.beats),
+            max_worker_ms=1000 * max(self.worker_intervals, default=0),
+            worker_samples=len(self.worker_intervals),
         )
 
     def record(self, key, kind="click"):
         self.actions.append([round(time.monotonic() - self.t, 4), kind, key])
 
+    @timed
     def click(self, scope, key):
         b = scope.findChild(W.QPushButton, key)
         assert b and b.isEnabled() and b.isVisible(), key
         self.record(key)
         QTest.mouseClick(b, C.Qt.LeftButton)
 
+    @timed
     def pick(self, scope, key, value):
         w = scope.findChild(W.QComboBox, key)
         i = w.findData(value)
@@ -70,19 +98,23 @@ class Driver:
             w.setCurrentIndex(i)
         assert w.currentData() == value
 
+    @timed
     def enter(self, scope, key, value):
         self.record(key, "entry")
         scope.findChild(W.QLineEdit, key).setText(value)
 
     def page(self, i):
+        t = time.monotonic()
         self.record("page" + str(i))
         w = self.w.nav
         QTest.mouseClick(
             w.viewport(), C.Qt.LeftButton, pos=w.visualItemRect(w.item(i)).center()
         )
+        self.active += time.monotonic() - t
         self.idle()
         assert w.currentRow() == i
 
+    @timed
     def choose(self, grid, id):
         self.record(grid.objectName(), "select")
         assert grid.choose(id)

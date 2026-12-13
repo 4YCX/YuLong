@@ -105,6 +105,11 @@ def project(db, ref, execution=None, all_resources=False):
         r["target_steps"] = (
             e["target_steps"] if e and json.loads(e["spec"]).get("progress") else None
         )
+        r["process_started_at"] = None
+        if r["kind"] == "managed" and r["evidence_ref"]:
+            r["process_started_at"] = json.loads(r["evidence_ref"]).get(
+                "process_started_at"
+            )
         r["observation"] = freshness(r)
         r["metrics"] = json.loads(r["metrics"] or "{}")
     data["task_counts"] = dict(Counter(t["status"] for t in data["tasks"]))

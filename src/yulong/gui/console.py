@@ -91,9 +91,7 @@ class Window(Operations, W.QMainWindow):
         self.nav.setObjectName("nav")
         self.nav.addItems([f"0{i}   {name}" for i, name in enumerate(PAGES, 1)])
         left.addWidget(self.nav)
-        left.addWidget(
-            label("   私有本机视图\\n   v0.0.3".replace("\\n", "\n"), "caption")
-        )
+        left.addWidget(label("   私有本机视图\n   v0.0.3", "caption"))
         main = W.QVBoxLayout()
         layout.addLayout(main, 1)
         main.setContentsMargins(15, 14, 21, 12)
@@ -212,7 +210,11 @@ class Window(Operations, W.QMainWindow):
                         reason, result.get("hint", "检查输入、权限和记录后重试或对账")
                     )
                     + "   "
-                    + str(result.get("reason", "")),
+                    + str(
+                        result.get(
+                            "reason", result.get("node", result.get("nodes", ""))
+                        )
+                    ),
                     True,
                 )
             else:
@@ -229,7 +231,7 @@ class Window(Operations, W.QMainWindow):
         )
         job.start(
             sys.executable,
-            ["-m", "yulong.cli", "--state-dir", self.root, *args, "--json"],
+            ["-I", "-m", "yulong.cli", "--state-dir", self.root, *args, "--json"],
         )
         if payload is not None:
             job.write(json.dumps(payload).encode())

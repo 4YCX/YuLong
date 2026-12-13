@@ -128,17 +128,23 @@ def activate(db, spec):
 
 def cli(db, *argv, error=None):
     t = time.monotonic()
-    p = subprocess.run(
-        ["yulong", "--state-dir", db.root, *argv, "--json"],
-        capture_output=True,
-        timeout=240,
-    )
+    cmd = ["yulong", "--state-dir", db.root, *argv, "--json"]
+    with subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE) as proc:
+        issued_ms = round((time.monotonic() - t) * 1000, 3)
+        try:
+            stdout, stderr = proc.communicate(timeout=240)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            proc.communicate()
+            raise
+        p = subprocess.CompletedProcess(cmd, proc.returncode, stdout, stderr)
     x = json.loads(p.stderr if p.returncode else p.stdout)
     with (db.root / "calls.jsonl").open("a") as f:
         f.write(
             dump(
                 dict(
                     at=now(),
+                    issued_ms=issued_ms,
                     args=argv,
                     ms=round((time.monotonic() - t) * 1000),
                     rc=p.returncode,

@@ -48,3 +48,4 @@ S0 继 88bfcf8。基线与远端一致，Ubuntu 24.04.5 Wayland/XWayland 2160×1
 - S2 继 3053925。队列、槽位、控制器与人工门控通过 11 项集成测试和双机故障场景。下一步为投影、交接和恢复。
 - S3 继 a37ab2d。7 项定向通过，CLI 主流程成功，私有 s3-live 保存原始证据。下一步为桌面交互与测量。
 - S4 继 6665a72。可选 Qt 控制台、编辑器、真实窗口和无显示交互各 3 项通过，见 ADR 012。下一步为 GUI 双机全程与证据对照。
+- S5 继 a22bc1d。补齐 `process_started_at`、无进度/步数倒退拦截、`PLAN_STALE`、工作流审批约束与 [桌面指南](GUI_GUIDE.md)。`ruff`、62 项单元与集成测试、3 项 offscreen GUI 通过；真实 Wayland 双机主流程（`desktop_live.py` 52.609 s，并行重叠 7.323 s，B→A 直传 9,596 B 禁访 B 恢复 30→31→100）、CLI 对照（`phase03.py` 43.057 s）、双机故障工作流（`queue_live.py` 13.951 s，6 Run）与 Git+SSH 辅助对照（`control.py` B→A 分步 10,738 ms）均通过并清理。下一步 S6 独立 wheel 冷安装、headless CLI 与桌面复跑及正式报告交付。

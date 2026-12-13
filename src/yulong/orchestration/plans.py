@@ -157,7 +157,20 @@ def validate(db, pid, spec, draft=False):
             node=k,
         )
         r = db.get("resource", b["resource_id"])
+        contract = json.loads(e["spec"])
+        check(e["spec_digest"] == digest(contract), "PLAN_STALE", node=k)
+        inputs = contract.get("required_inputs", [])
         if not draft:
+            for aid in inputs:
+                check(
+                    db.rows(
+                        "SELECT 1 FROM location WHERE artifact_id=? AND resource_id=? AND status='available' AND verification_level='hash'",
+                        aid,
+                        r["id"],
+                    ),
+                    "INPUT_UNAVAILABLE",
+                    node=k,
+                )
             check(r["lifecycle"] == "registered", "RESOURCE_INACTIVE", node=k)
             check(
                 r["identity_evidence"] and r["connectivity"] != "identity_mismatch",
@@ -177,7 +190,8 @@ def validate(db, pid, spec, draft=False):
             config_hash=s["config_hash"],
             environment=env["digest"],
             spec_digest=e["spec_digest"],
-            argv=json.loads(e["spec"])["argv"],
+            argv=contract["argv"],
+            inputs=inputs,
             target=e["target_steps"],
         )
     return dict(order=topology(nodes, edges), assignments=assignments)

@@ -192,3 +192,49 @@ def test_target_drift_rejected(lab, tmp_path):
     assert n["state"] == "blocked" and n["blocker"] == "CODE_NOT_REPRODUCIBLE"
     assert not lab.rows("SELECT * FROM run")
     assert q.budget(lab, n["resource_id"])["used"] == 0
+
+
+def test_reconcile_after_lost_terminal(lab, tmp_path, monkeypatch):
+    fid = flow(lab, tmp_path / "src")
+    n = c.tick(lab, fid)["nodes"][0]
+    run = lab.get("run", n["run_id"])
+    original = execution.record
+
+    def fail(db, row, data):
+        if data.get("phase") in execution.TERMINAL:
+            raise SystemExit(73)
+        return original(db, row, data)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(execution, "record", fail)
+        with pytest.raises(SystemExit):
+            finish(lab, fid)
+    assert q.budget(lab, n["resource_id"])["reserved"] == 1
+    assert finish(lab, fid)[0]["state"] == "succeeded"
+    assert (
+        original(lab, run, dict(phase="running", step=2))["execution_state"]
+        == "succeeded"
+    )
+    assert q.budget(lab, n["resource_id"])["reserved"] == 0
+    assert len(lab.rows("SELECT id FROM attempt")) == 1
+
+
+def test_stale_capacity_and_identity(lab, tmp_path):
+    fid = flow(lab, tmp_path / "src")
+    q.capacity(lab, "a", 2)
+    assert c.tick(lab, fid)["nodes"][0]["blocker"] == "PLAN_STALE"
+    assert not lab.rows("SELECT id FROM run")
+    with lab.tx():
+        lab.change(
+            "resource", lab.get("resource", "a")["id"], connectivity="identity_mismatch"
+        )
+    with pytest.raises(Error, match="HOST_IDENTITY_MISMATCH"):
+        plans.preview(lab, lab.get("flow", fid)["revision_id"])
+
+
+def test_no_progress_not_a_success(lab, tmp_path):
+    fid = flow(lab, tmp_path / "src", script="print('finished')")
+    c.tick(lab, fid)
+    a, b = finish(lab, fid)
+    assert a["step"] is None and a["state"] == "failed" and a["exit_code"] == 0
+    assert b["state"] == "waiting_dependency"

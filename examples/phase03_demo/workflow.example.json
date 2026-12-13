@@ -1,0 +1,69 @@
+{
+  "schema_version": 1,
+  "name": "Continuity",
+  "max_parallel": 2,
+  "nodes": [
+    {
+      "key": "PREPARE",
+      "kind": "manual_gate",
+      "task_id": "PREPARE_TASK",
+      "priority": 0,
+      "completion": {
+        "type": "manual_approval"
+      }
+    },
+    {
+      "key": "BASELINE",
+      "kind": "managed_experiment",
+      "task_id": "BASELINE_TASK",
+      "experiment_id": "BASELINE_EXPERIMENT",
+      "binding_id": "A_BINDING",
+      "snapshot_id": "A_SNAPSHOT",
+      "slots": 1,
+      "priority": 0,
+      "completion": {
+        "type": "experiment_target"
+      }
+    },
+    {
+      "key": "METHOD",
+      "kind": "managed_experiment",
+      "task_id": "METHOD_TASK",
+      "experiment_id": "METHOD_EXPERIMENT",
+      "binding_id": "B_BINDING",
+      "snapshot_id": "B_SNAPSHOT",
+      "slots": 1,
+      "priority": 0,
+      "completion": {
+        "type": "experiment_target"
+      }
+    },
+    {
+      "key": "COMPARE",
+      "kind": "manual_gate",
+      "task_id": "COMPARE_TASK",
+      "priority": 0,
+      "completion": {
+        "type": "manual_approval"
+      }
+    }
+  ],
+  "edges": [
+    [
+      "PREPARE",
+      "BASELINE"
+    ],
+    [
+      "PREPARE",
+      "METHOD"
+    ],
+    [
+      "BASELINE",
+      "COMPARE"
+    ],
+    [
+      "METHOD",
+      "COMPARE"
+    ]
+  ]
+}

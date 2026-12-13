@@ -60,7 +60,16 @@ def test_workflow_migration_approval(lab, tmp_path):
     n = finish(lab, fid)[0]
     assert n["state"] == "needs_recovery"
     iid = n["id"]
+    prior = migrate.propose(lab, iid, target, "relay")
+    queue.capacity(lab, "b", 2)
+    with pytest.raises(Error, match="PLAN_STALE"):
+        migrate.decide(lab, iid, prior["id"], prior["plan_digest"], "copy", True)
     p = migrate.propose(lab, iid, target, "relay")
+    assert prior["plan_digest"] != p["plan_digest"]
+    with pytest.raises(Error, match="WORKFLOW_APPROVAL_REQUIRED"):
+        recovery.apply(lab, prior["id"], True)
+    with pytest.raises(Error, match="PLAN_STALE"):
+        migrate.decide(lab, iid, prior["id"], prior["plan_digest"], "copy", True)
     pid, sha = p["id"], p["plan_digest"]
     with pytest.raises(Error, match="PLAN_STALE"):
         migrate.decide(lab, iid, pid, "wrong", "copy", True)

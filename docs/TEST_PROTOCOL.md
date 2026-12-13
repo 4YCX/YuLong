@@ -19,3 +19,8 @@
 实机每轮确认两侧目录不共享，再比较 Git 和解释器。记录 setup、reference、source、migration、recovery、handoff 和 cleanup 耗时。性能时段排除用户登录等待。复核 state、TMPDIR、项目、wheel 和归档是否有完整载荷。私有 observations、命令日志和 SQLite 不进 Git。目录清理要求检查标记和工作树内容，撤销授权后检查目录不存在，记录 Location 缺失。对账只用私有状态，不复活已清理文件。
 
 Git + SSH 辅助对照使用 tests/e2e/control.py，按 setup、source、copy、resume、cleanup 逐个执行，指定同一全新 --evidence 目录。setup 另传 --a、--b、--expected-dir，copy 另传 --temporary-peer-keys。沿用安全夹具和受限数据通道，手工串接训练和复制，无受管 Run 或恢复计划。应另记实际人工等待和纠错。此脚本不能代替真实用户计时。未执行就标注 NOT_RUN。
+
+## Phase 03
+
+1. 先按 [README](../README.md) 隔离安装，执行 `ruff check src tests`、`ruff format --check src tests` 和 `pytest -q`；安装 `[gui]` 后可用 `QT_QPA_PLATFORM=offscreen pytest -q tests/gui/test_console.py` 运行无显示 GUI 自动化，再在真实桌面会话运行不带 offscreen 的 `tests/gui/test_console.py`。
+2. 真实双机测试使用 [examples/phase03_demo/README.md](../examples/phase03_demo/README.md)、`tests/e2e/phase03.py`（CLI 控制）、`tests/e2e/desktop_live.py`（真实 Qt + 双机两段重启与 CLI 一致性核对）、`tests/e2e/queue_live.py`（回执丢失、断联 unknown、取消与 exit 19 失败重试）和 `tests/e2e/control.py`（Git + SSH 辅助对照）。私有证据、截图与数据库只留仓库外独立目录，不提交或外发。

@@ -51,6 +51,8 @@ def validated(db, iid, pid, sha):
         p["checkpoint_id"] == ck["id"]
         and p["experiment_id"] == n["experiment_id"]
         and d["source_run"] == ck["run_id"]
+        and d.get("workflow_item") == iid
+        and d.get("target_snapshot") == p["snapshot_id"]
         and p["plan_digest"] == digest(d) == sha,
         "PLAN_STALE",
     )
@@ -62,7 +64,8 @@ def validated(db, iid, pid, sha):
     resource = db.get("resource", d["resource_id"])
     check(
         resource["lifecycle"] == "registered"
-        and resource["identity_evidence"] == d["target_identity"],
+        and resource["identity_evidence"] == d["target_identity"]
+        and resource["max_managed_slots"] == d["capacity"],
         "PLAN_STALE",
     )
     return p

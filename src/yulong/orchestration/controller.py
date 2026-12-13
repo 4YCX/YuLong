@@ -46,7 +46,11 @@ def claim(db, fid):
 def guard(db, attempt_id, eid, rid, key):
     """Final local fence inside execution.start's Run insertion transaction."""
     if not attempt_id:
-        check(not key.startswith("wf-"), "REQUEST_CONFLICT")
+        check(
+            not key.startswith("wf-")
+            and not db.rows("SELECT 1 FROM attempt WHERE request_id=?", key),
+            "REQUEST_CONFLICT",
+        )
         pool = queue.budget(db, rid)
         check(
             not pool["reserved"] or pool["used"] < pool["capacity"], "RESOURCE_CAPACITY"
@@ -72,7 +76,31 @@ def guard(db, attempt_id, eid, rid, key):
     check(pool["used"] <= pool["capacity"], "RESOURCE_CAPACITY")
     r = db.get("resource", rid)
     check(r["lifecycle"] == "registered", "RESOURCE_INACTIVE")
-    if not a["migration_id"]:
+    document = json.loads(f["plan"])
+    exp = db.get("experiment", eid)
+    from yulong.workspace.bindings import digest
+
+    check(
+        exp["spec_digest"]
+        == digest(json.loads(exp["spec"]))
+        == document["assignments"][n["key"]]["spec_digest"],
+        "PLAN_STALE",
+    )
+    if a["migration_id"]:
+        migration = db.get("migration", a["migration_id"])
+        target = json.loads(migration["details"])
+        latest = db.one(
+            "SELECT id FROM snapshot WHERE binding_id=? ORDER BY rowid DESC LIMIT 1",
+            target["workspace"],
+        )
+        check(
+            i["migration_id"] == migration["id"]
+            and target["capacity"] == pool["capacity"]
+            and target["target_snapshot"] == latest["id"]
+            and target["target_identity"] == r["identity_evidence"],
+            "PLAN_STALE",
+        )
+    else:
         assigned = json.loads(f["plan"])["assignments"][n["key"]]
         check(
             assigned["identity"] == r["identity_evidence"]

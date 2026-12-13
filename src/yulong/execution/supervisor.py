@@ -64,7 +64,11 @@ def run(q):
     except OSError:
         publish("failed", exit=127)
         return
-    marker.update(child=child.pid, child_birth=birth(child.pid))
+    marker.update(
+        child=child.pid,
+        child_birth=birth(child.pid),
+        process_started_at=datetime.now(timezone.utc).isoformat(),
+    )
     publish("running")
     cancel = False
     while child.poll() is None:

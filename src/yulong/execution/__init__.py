@@ -222,7 +222,14 @@ def record(db, r, data):
         evidence_ref=dump(
             {
                 k: data.get(k)
-                for k in ("pid", "birth", "child", "child_birth", "updated_at")
+                for k in (
+                    "pid",
+                    "birth",
+                    "child",
+                    "child_birth",
+                    "process_started_at",
+                    "updated_at",
+                )
             }
         ),
     )
@@ -232,8 +239,25 @@ def record(db, r, data):
         current = db.get("run", r["id"])
         if current["execution_state"] in TERMINAL:
             return current
-        if current["step"] is not None and step is not None and step < current["step"]:
-            return current
+        if phase not in TERMINAL:
+            if current["last_observed_at"] != r["last_observed_at"]:
+                return current
+            if current["execution_state"] == "running" and phase == "starting":
+                return current
+            if current["step"] is not None and (step is None or step < current["step"]):
+                return current
+        elif (
+            current["step"] is not None and step is not None and step < current["step"]
+        ):
+            fields.update(
+                execution_state="failed",
+                status="failed",
+                error_code="INVALID_PROGRESS",
+                step=current["step"],
+                progress=current["progress"],
+            )
+            if validation:
+                validation = "failed"
         if all(current[k] == v for k, v in fields.items()):
             db.conn.execute(
                 "UPDATE run SET last_observed_at=? WHERE id=?", (now(), r["id"])

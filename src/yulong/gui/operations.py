@@ -312,7 +312,8 @@ class Operations:
             pretty(
                 dict(
                     resource=self.alias(r["resource_id"]),
-                    started=local(r["started_at"]),
+                    dispatched=local(r["started_at"]),
+                    process_started=local(r["process_started_at"]),
                     ended=local(r["ended_at"]),
                     run=r,
                     attempt=attempt,

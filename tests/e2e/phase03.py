@@ -44,11 +44,9 @@ def begin(args):
     )
 
 
-def grant(db, info, args):
+def grant(db, info, keys):
     aid = db.one("SELECT artifact_id FROM member")["artifact_id"]
-    return peer.authorize(
-        db, info["session"], "b", "a", args.temporary_peer_keys, artifact_ids=[aid]
-    )
+    return peer.authorize(db, info["session"], "b", "a", keys, artifact_ids=[aid])
 
 
 def nodes(view):
@@ -123,7 +121,7 @@ def end(db, info, fid, results, start):
         "NOT_DIRECT",
     )
     elapsed = time.monotonic() - start
-    start_ov = max(r["started_at"] for r in v["runs"] if not r["migration_id"])
+    start_ov = max(r["process_started_at"] for r in v["runs"] if not r["migration_id"])
     end_ov = min(r["ended_at"] for r in v["runs"] if not r["migration_id"])
     overlap = (
         datetime.fromisoformat(end_ov) - datetime.fromisoformat(start_ov)
@@ -194,7 +192,7 @@ def run(args):
     out["live"] = wf("reconcile", fid)
     wf("continue", fid)
     iid = segment(wait())
-    auth = grant(db, info, args)
+    auth = grant(db, info, args.temporary_peer_keys)
     try:
         p = wf(
             "migrate",
