@@ -34,3 +34,8 @@
 
 ## Phase 02
 版本迁移与命令演进见 ADR 003，Phase 01 命令继续兼容。
+
+0.0.2 的 init 保留 schema=1 作为原命令输出契约，database_version=2 是 SQLite 版本。升级旧库时 state-dir 内自动生成 before-v2 备份。
+
+- workspace bind --project NAME [--resource ALIAS] --path ABS，省略资源表示本地。list --project NAME、show ID、inspect ID 查看。
+- workspace snapshot ID --python ABS [--config REL] [--package NAME ...]。仅指定包纳入兼容检查，配置上限 1 MiB。checkout ID --source ABS --commit SHA 只从当前机器的已批准 Git 目录克隆至不存在的绑定路径。脏目录可记录，不能自动执行。

@@ -11,6 +11,7 @@ from yulong import resources
 from yulong import artifacts
 from yulong import transfers
 from yulong import workspace, reporting
+from yulong.workspace import bindings
 
 
 class Parser(argparse.ArgumentParser):
@@ -44,7 +45,7 @@ def commands(parser, names):
 
 def parser():
     p = Parser(prog="yulong", description="YuLong · Personal AI Infrastructure")
-    p.add_argument("--version", action="version", version="0.0.1")
+    p.add_argument("--version", action="version", version="0.0.2")
     p.add_argument("--state-dir", default=state_dir())
     p.add_argument(
         "--json",
@@ -61,11 +62,14 @@ def parser():
     artifacts.configure(groups, commands)
     transfers.configure(groups, commands)
     workspace.configure(groups, commands)
+    bindings.configure(groups, commands)
     reporting.configure(groups, commands)
     return p
 
 
 def execute(db, a):
+    if a.group == "workspace":
+        return bindings.execute(db, a)
     if a.group in ("task", "run"):
         return workspace.execute(db, a)
     if a.group in ("status", "report", "handoff"):
@@ -77,7 +81,7 @@ def execute(db, a):
     if a.group == "resource":
         return resources.execute(db, a)
     if a.group == "init":
-        return {"schema": 1, "version": "0.0.1"}
+        return {"schema": 1, "database_version": 2, "version": "0.0.2"}
     if a.group == "doctor":
         return {
             "python": platform.python_version(),
