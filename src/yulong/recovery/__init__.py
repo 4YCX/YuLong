@@ -254,7 +254,9 @@ def ready(db, p):
     return b
 
 
-def apply(db, pid, approve=False, reconcile=False, cancel=False):
+def apply(db, pid, approve=False, reconcile=False, cancel=False, *, workflow_item=None):
+    linked = db.rows("SELECT id FROM item WHERE migration_id=?", pid)
+    check(not linked or linked[0]["id"] == workflow_item, "WORKFLOW_APPROVAL_REQUIRED")
     p = show(db, pid)
     with engine.lock(db, p["id"]):
         p = show(db, pid)
@@ -320,6 +322,21 @@ def resume(db, pid, approve, *, attempt_id=None):
     check(approve, "APPROVAL_REQUIRED")
     p = show(db, pid)
     check(p["status"] == "ready", "MIGRATION_BLOCKED")
+    linked = db.rows("SELECT id FROM item WHERE migration_id=?", pid)
+    if linked:
+        check(attempt_id, "WORKFLOW_APPROVAL_REQUIRED")
+        a = db.get("attempt", attempt_id)
+        check(
+            a["item_id"] == linked[0]["id"]
+            and a["migration_id"] == pid
+            and not a["finished_at"],
+            "PLAN_STALE",
+        )
+        latest = db.one(
+            "SELECT id FROM snapshot WHERE binding_id=? ORDER BY rowid DESC LIMIT 1",
+            p["details"]["workspace"],
+        )
+        check(latest["id"] == p["snapshot_id"], "PLAN_STALE")
     previous = db.rows("SELECT id FROM run WHERE migration_id=?", pid)
     if previous:
         return execution.refresh(db, previous[0]["id"])

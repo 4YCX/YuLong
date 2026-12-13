@@ -55,7 +55,10 @@ def managed(q):
         lines = (
             bounded_file(d / "log", 32768, True).decode(errors="replace").splitlines()
         )
-        return {"lines": lines[-q["tail"] :]}
+        return {
+            "lines": lines[-q["tail"] :],
+            "truncated": len(lines) > q["tail"] or (d / "log").stat().st_size > 32768,
+        }
     if q["action"] == "manifest":
         return json.loads(bounded_file(d / "manifest.json", 32768))
     if data["phase"] in ("starting", "running"):

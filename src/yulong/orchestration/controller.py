@@ -146,6 +146,10 @@ def settle(db, att, error=None):
                 updated_at=now(),
             )
         else:
+            if obs == "unknown":
+                db.conn.execute(
+                    "UPDATE item SET updated_at=? WHERE id=?", (now(), item["id"])
+                )
             db.conn.execute(
                 "UPDATE item SET observed_at=? WHERE id=?", (seen, item["id"])
             )

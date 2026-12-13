@@ -274,6 +274,7 @@ def execute(db, a):
         check(1 <= a.tail <= 200)
         result = remote(db, managed(db, a.id), "logs", tail=a.tail)
         return {
+            "truncated": result.get("truncated", False),
             "lines": [
                 re.sub(r"[^\x20-\x7e\u4e00-\u9fff]", "?", line)
                 if not re.search(
@@ -281,6 +282,6 @@ def execute(db, a):
                 )
                 else "[redacted]"
                 for line in result["lines"]
-            ]
+            ],
         }
     return refresh(db, a.id, a.action)
