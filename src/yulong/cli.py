@@ -10,6 +10,7 @@ from yulong.db import DB
 from yulong import resources
 from yulong import artifacts
 from yulong import transfers
+from yulong import workspace, reporting
 
 
 def commands(parser, names):
@@ -37,10 +38,16 @@ def parser():
     resources.configure(groups, commands)
     artifacts.configure(groups, commands)
     transfers.configure(groups, commands)
+    workspace.configure(groups, commands)
+    reporting.configure(groups, commands)
     return p
 
 
 def execute(db, a):
+    if a.group in ("task", "run"):
+        return workspace.execute(db, a)
+    if a.group in ("status", "report", "handoff"):
+        return reporting.execute(db, a)
     if a.group == "transfer":
         return transfers.execute(db, a)
     if a.group == "artifact":
@@ -72,7 +79,7 @@ def main():
         db = DB(a.state_dir)
         with closing(db.conn):
             result = execute(db, a)
-        print(dump(result))
+        print(result if isinstance(result, str) else dump(result))
     except (Error, sqlite3.Error, OSError, ValueError, KeyboardInterrupt) as e:
         error = (
             e

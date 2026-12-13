@@ -20,3 +20,10 @@
 - `transfer plan ID --from A --to B --target ABS [--source-path ABS] [--mode auto|direct|relay] [--allow-relay] [--peer-config ABS]`。ID 为 Artifact UUID，返回 Transfer UUID。同内容目标是 reuse，未校验的纯声明不能作来源。relay 消耗本地网络。计划只写本地状态。
 - `transfer start|retry UUID [--limit-kib N]`。限速只适用于源流。status UUID [--refresh] 可读取远端临时长度。没有可靠数值时为 null。大文件先核实空间与超时限制。
 - `transfer reconcile UUID` 检查远端是否已经发布。REMOTE_BUSY 时等待；interrupted 可 retry 从头重传。resume 返回 RESUME_UNSUPPORTED。cancel 用于停止后清理未完成任务，先中断活动控制器并确认目标无写锁。失败时保留归属可核实的临时文件，绝不删除源。
+
+## 手工任务与状态
+
+- `task add --project NAME --title TITLE [--objective TEXT]`、`task update ID --status running`、`task list --project NAME`。
+- `run add --task ID --resource ALIAS [--agent LABEL] [--summary TEXT] [--cwd ABS] [--resumed-from RUN_ID]`。明确记录已有活动，不执行命令。`run update ID [--status succeeded] [--progress 100] [--evidence REF]`、`run list --task ID`。进度采用手工声明的百分数，未知时不填。结束后续跑用新 Run。
+- `status|report --project NAME [--format table|json]` 显示当前状态快照。资源池是全局的，任务与产物按项目过滤。表中 ID 缩写仅用于展示，完整 ID 使用 --json。位置是私有路径。
+- `handoff export --project NAME [--task ID]` 输出 JSON。按任务过滤时只含该任务 Run 关联的产物。用 artifact show 解析导出的 Location ID。默认剔除路径、端点和命令，文本过滤为尽力脱敏，外发前仍需核查自由文本。
