@@ -4,14 +4,15 @@
   "version": "0.0.2",
   "baseline_commit": "8a18300ee4cf1f51f4272bcde89c050797391f0d",
   "tested_commit": "7f82b1f318cb1160afdca2fccf5686c27d257545",
-  "status": "BLOCKED",
+  "status": "PASS",
   "milestones": {
     "S0": "2ee29cf5579925d1f9e57ff05d3fccefb1df3e2c",
     "S1": "5dc17b82f63128b1241814c72cb49372d6934f7a",
     "S2": "4ba8ce24e1feeda6dbfe108eb2eec2a891ec4f64",
     "S3": "fdc779581791ce5f0d56385f206b04cf78eab591",
     "S4": "fe5de9a179ed4a593e434bfc02931f950a7e8253",
-    "S5": "7f82b1f318cb1160afdca2fccf5686c27d257545"
+    "S5": "7f82b1f318cb1160afdca2fccf5686c27d257545",
+    "S6_initial": "5eeafb7b05ae94f6a3aa81aeb3469efd5fd0c3e3"
   },
   "commit_scope": "逐项 SHA 指对应里程碑归档。实机在该阶段工作树执行，可能早于提交和测试脚本整理。S6 仅以 tested_commit 的代码构建 wheel 与回归，报告另行提交。",
   "test_results": [
@@ -312,10 +313,10 @@
       "preconditions": "可信主机和实例身份已核对，用户授权隔离测试，非共享目录",
       "steps": "检查独占权限、状态与临时目录、项目、全部 Git 引用、索引、归档、wheel、授权撤销和清理回执",
       "expected": "无完整远端测试载荷，无已知敏感项，清理可核查",
-      "actual": "末次实机扫描 2550 项，状态库 0600，目录 0700，7 轮 14 目录和 5 次授权均已清理，历史与打包扫描通过",
+      "actual": "全部 10 轮合计 20 个目录和 8 次授权清理通过。新实机训练扫描 2601 项，续传扫描 2597 项。原始记录私有，公开内容已审核。",
       "status": "PASS",
       "elapsed_ms": 699,
-      "timing_scope": "最后一轮实机清理，其他复核未单计",
+      "timing_scope": "S5 第二次成功实机训练的清理，S6 各轮另记",
       "evidence_ref": "§10 · audit-result.json 与 fixture.jsonl",
       "cleanup": "UUID 目录已移除，临时授权如有均已撤销，私有元数据保留"
     },
@@ -323,17 +324,17 @@
       "test_id": "P2-T20",
       "name": "冷安装和实机复现",
       "commit": "7f82b1f318cb1160afdca2fccf5686c27d257545",
-      "evidence_type": "本机 + 模拟网络 + 实机连接检查",
-      "environment": "本机 Linux，Python 3.12.3，SQLite 3.45.1，本机 PyTorch 2.15.0+cpu，原双机端点",
-      "preconditions": "空 venv 从 wheel 安装，双机需可达",
-      "steps": "冷安装，init、doctor、完整测试、local_cpu.py、旧实机状态重查、双机 SSH 预检",
+      "evidence_type": "实机双机 + 独立 wheel 环境 + 本机回归",
+      "environment": "两台新 AutoDL，Linux，Python 3.12.3，PyTorch 2.5.1+cu124，单线程 CPU",
+      "preconditions": "用户指定新端点并提供登录方式，同一测试授权。核对固定主机密钥与独立实例身份，验证工作区隔离和 wheel 摘要。",
+      "steps": "空 venv 离线安装原 wheel，验证导入与 CLI 路径，重跑 phase02.py、--offset-only、control.py、清理后 handoff 和 45 项回归。",
       "expected": "已安装 wheel 在真实双机再跑核心演示",
-      "actual": "冷安装、45 项及本机真实 CPU 训练通过，原两端均在认证前拒绝连接，未完成双机 wheel 复跑",
-      "status": "BLOCKED",
-      "elapsed_ms": 27372,
-      "timing_scope": "仅本机隔离 CPU 流程",
-      "evidence_ref": "§9 · local-cold / observations.json 与 post-s5-availability",
-      "cleanup": "本机两目录和临时模型已清理，未新建远端会话"
+      "actual": "双机 30→31→100，六项加载及最终摘要匹配，loss 和 lr 差 0。64 MiB 续传实发 48 MiB。45/45 通过。",
+      "status": "PASS",
+      "elapsed_ms": 25679,
+      "timing_scope": "双机训练场景包含参考、交接和清理，排除连接、安装、续传及对照",
+      "evidence_ref": "§9–11 · wheel_replay、manual_comparison 与私有 train / offset / compare",
+      "cleanup": "三轮均已核查，6 个测试目录不存在，3 次限时互访已撤销，两条 SSH 控制连接关闭。"
     }
   ],
   "evidence_type": [
@@ -344,9 +345,9 @@
     "归档与代码审查"
   ],
   "counts": {
-    "PASS": 18,
+    "PASS": 19,
     "FAIL": 0,
-    "BLOCKED": 1,
+    "BLOCKED": 0,
     "NOT_RUN": 1
   },
   "phase01_regression": {
@@ -562,10 +563,38 @@
     "network": "simulated",
     "checkpoint": "temporary synthetic files on same host, removed"
   },
-  "manual_comparison": "NOT_RUN",
+  "manual_comparison": {
+    "status": "PASS",
+    "method": "Agent 按顺序逐条执行 control.py 的五个步骤。复用受限 SSH 和 Git 夹具，无托管实验、Run、Transfer 或迁移计划。",
+    "human_timing": "NOT_RUN",
+    "human_interventions": 0,
+    "agent_invocations": 5,
+    "corrections": 0,
+    "elapsed_ms": {
+      "setup": 2583,
+      "source": 2883,
+      "copy": 1167,
+      "resume": 2994,
+      "cleanup": 900
+    },
+    "command_elapsed_ms": 11152,
+    "wall_ms": 30625,
+    "between_calls_ms": 19473,
+    "internal_ms": 10527,
+    "sent_bytes": 9596,
+    "load_step": 30,
+    "first_step": 31,
+    "final_step": 100,
+    "reference_match": true,
+    "db_bytes_after_setup": 237568,
+    "db_bytes_after_resume": 237568,
+    "local_bytes_at_resume": 276326,
+    "files_scanned": 2595,
+    "cleanup": "verified",
+    "limitation": "内部计时包含安全夹具，不含开发时间。步骤间包含复核，非用户耗时。受管流程另跑独立参考和交接，不能据此推算加速比例。"
+  },
   "limitations": [
-    "P2-T20 的双机冷安装复跑仍阻塞，历史实机通过不能替代。",
-    "未测试独立 Agent 接力和人工 Git + SSH 对照。",
+    "尚未执行跨 Agent 接力或真实用户计时。Git + SSH 辅助对照由开发 Agent 分步执行。",
     "仅 direct 支持续传，relay 只能重新发送。",
     "信任同 UID、工作树、解释器及训练代码，兼容性只覆盖声明的包。",
     "本例结果只适用于给定版本及 CPU 数值设置，未验证 GPU 或任意框架。"
@@ -575,14 +604,161 @@
     "after_cleanup": "两位置 missing，集合 unavailable，历史 resume_validation verified"
   },
   "cleanup": {
-    "sessions": 7,
-    "revoke": 5,
-    "test_dirs_absent": 14,
-    "checked_files": 2696
+    "sessions": 10,
+    "revoke": 8,
+    "test_dirs_absent": 20,
+    "checked_files": 2807
   },
   "next_actions": [
-    "确认原双机运行状态及 SSH 端点，复核指纹和实例身份。",
-    "在现有授权范围内使用冷安装 wheel 运行双机示例并完成清理，更新 T20。",
-    "单独记录 Git + SSH 对照。获授权后再验证第二 Agent。"
-  ]
+    "如有单独授权，验证第二 Agent 仅凭最小交接继续任务。",
+    "扩大文件系统与异构环境覆盖，评估 Phase 03 的依赖和任务可视化。"
+  ],
+  "acceptance_scope": "Phase 02 P0 已全部通过。独立 Agent 接力是可选项，未执行。",
+  "prior_blocker": {
+    "commit": "5eeafb7b05ae94f6a3aa81aeb3469efd5fd0c3e3",
+    "test_id": "P2-T20",
+    "status": "BLOCKED",
+    "reason": "原端点连接被拒绝",
+    "resolution": "在用户提供的两台新实例重新核验可信主机密钥和不同的实例身份，使用新状态目录和同一 wheel 复验通过。"
+  },
+  "wheel_replay": {
+    "status": "PASS",
+    "commit": "7f82b1f318cb1160afdca2fccf5686c27d257545",
+    "wheel_sha256": "f3c0cf50aa206239c267e49c12c82cb9490297d1cdb8b5420768ae4300c41cbd",
+    "new_instances": true,
+    "setup": "在空 venv 中用 --no-index --no-deps 安装既有 wheel。CLI 及模块均来自该环境。",
+    "source_role": "用户给出的第二台",
+    "target_role": "用户给出的第一台",
+    "role_reason": "将已有授权文件的一侧作为源端，保持授权文件不变。",
+    "training": {
+      "elapsed_ms": {
+        "setup": 2495,
+        "reference": 5755,
+        "source": 5647,
+        "migration": 4622,
+        "recovery": 5190,
+        "handoff": 1083,
+        "cleanup": 887
+      },
+      "commands": 38,
+      "cleanup": "verified",
+      "initial_db_bytes": 237568,
+      "initial_local_bytes": 275856,
+      "reference": {
+        "start_step": 0,
+        "first_step": 1,
+        "final_step": 100,
+        "loaded": null,
+        "final": {
+          "model": "deff16bb97d5b7b4b98d8f9eeca05f09d611c291409c47645ea20774aa4e4df3",
+          "optimizer": "0443d6ecfdfa4db3d2118cbe3cf7a566e8252ee444e8f424c0386e8912eb7149",
+          "scheduler": "eeaa1783f8b1a1d107b4323380d85f9025552a80a1be36cbc45e2c37e2eb6eb1",
+          "rng": "bbb228f5b9cdbfca59fdfb21b424c335bfe16909760f01745c2184f6226cfe33",
+          "global_step": "041e5704fe90f2f897fdad6c7d46637c360bcda6b259267fbec90b2e170f389d",
+          "data_cursor": "91c2a5652b88665d5de623e946a59451f7527d2c704c30a5650cc10bb225ff02"
+        },
+        "loss": 0.24377945471631238,
+        "lr": 0.0027249052503906246,
+        "device": "cpu",
+        "threads": 1,
+        "framework": "2.5.1+cu124"
+      },
+      "source": {
+        "start_step": 0,
+        "first_step": 1,
+        "final_step": 30,
+        "loaded": null,
+        "final": {
+          "model": "afd603a4b2f92a502e306e01af1105513217ab5e3fb5f7b281522c4b5c17ffc8",
+          "optimizer": "91890587389cf2f2c06480c2581553f82e419e927772108f41986d1507ef4fb0",
+          "scheduler": "3faecda002a254f3e90e9531b6506e01b1d1ba5629bb5b5e89686e1d6e94e606",
+          "rng": "517deb8e024531a9ff67be3701ec93d6d1f7124ad8a0a023cb3f13bdba16f8d9",
+          "global_step": "210d181e850e98550166ae277df087f9d815a97aa992459f65c50780f0bdda1e",
+          "data_cursor": "253517b2f4284ee32e55898a91cbba76cde6fd75f44c2c02b6678a43de326740"
+        },
+        "loss": 0.4138639759077696,
+        "lr": 0.0072250000000000005,
+        "device": "cpu",
+        "threads": 1,
+        "framework": "2.5.1+cu124"
+      },
+      "size_bytes": 9596,
+      "sha256": "5287b5f6942bfb4efd207bb5fa0195af973fa306b3bac3f3b0f36fc135ccbd93",
+      "direct_ms": 1318,
+      "denial": "RESOURCE_DENIED",
+      "resumed": {
+        "start_step": 30,
+        "first_step": 31,
+        "final_step": 100,
+        "loaded": {
+          "model": "afd603a4b2f92a502e306e01af1105513217ab5e3fb5f7b281522c4b5c17ffc8",
+          "optimizer": "91890587389cf2f2c06480c2581553f82e419e927772108f41986d1507ef4fb0",
+          "scheduler": "3faecda002a254f3e90e9531b6506e01b1d1ba5629bb5b5e89686e1d6e94e606",
+          "rng": "517deb8e024531a9ff67be3701ec93d6d1f7124ad8a0a023cb3f13bdba16f8d9",
+          "global_step": "210d181e850e98550166ae277df087f9d815a97aa992459f65c50780f0bdda1e",
+          "data_cursor": "253517b2f4284ee32e55898a91cbba76cde6fd75f44c2c02b6678a43de326740"
+        },
+        "final": {
+          "model": "deff16bb97d5b7b4b98d8f9eeca05f09d611c291409c47645ea20774aa4e4df3",
+          "optimizer": "0443d6ecfdfa4db3d2118cbe3cf7a566e8252ee444e8f424c0386e8912eb7149",
+          "scheduler": "eeaa1783f8b1a1d107b4323380d85f9025552a80a1be36cbc45e2c37e2eb6eb1",
+          "rng": "bbb228f5b9cdbfca59fdfb21b424c335bfe16909760f01745c2184f6226cfe33",
+          "global_step": "041e5704fe90f2f897fdad6c7d46637c360bcda6b259267fbec90b2e170f389d",
+          "data_cursor": "91c2a5652b88665d5de623e946a59451f7527d2c704c30a5650cc10bb225ff02"
+        },
+        "loss": 0.24377945471631238,
+        "lr": 0.0027249052503906246,
+        "device": "cpu",
+        "threads": 1,
+        "framework": "2.5.1+cu124"
+      },
+      "files_scanned": 2601,
+      "db_bytes": 270336,
+      "local_bytes": 1979818,
+      "post_cleanup": [
+        "unavailable"
+      ]
+    },
+    "training_wall_ms": 25679,
+    "offset_replay": {
+      "elapsed_ms": {
+        "setup": 2402,
+        "offset": 9752,
+        "cleanup": 928
+      },
+      "commands": 0,
+      "cleanup": "verified",
+      "initial_db_bytes": 237568,
+      "initial_local_bytes": 275856,
+      "offset": {
+        "mode": "direct",
+        "attempt_number": 2,
+        "verified_prefix_bytes": 16777216,
+        "bytes_sent_this_attempt": 50331648,
+        "bytes_total": 67108864,
+        "elapsed_ms": 3400,
+        "sha256": "f82833cc869f4b9a430316ba8df6c7a5dee4630f03c5b4ce5eb8096dfc017678",
+        "first_ms": 1580,
+        "corrupt_prefix": "RESUME_PREFIX_MISMATCH"
+      },
+      "files_scanned": 2597,
+      "db_bytes": 249856,
+      "local_bytes": 1067881
+    },
+    "db_growth_bytes": 32768,
+    "local_growth_before_cleanup_bytes": 1703962,
+    "regression": {
+      "passed": 45,
+      "elapsed_ms": 43923,
+      "failed": 0,
+      "skipped": 0
+    },
+    "cleanup": {
+      "remote_directories_absent": 6,
+      "grants_removed": 3,
+      "private_sockets_closed": 2,
+      "post_cleanup_handoff_runs": 3,
+      "available_locations": 0
+    }
+  }
 }

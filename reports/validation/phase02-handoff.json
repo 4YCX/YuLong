@@ -4,20 +4,21 @@
   "version": "0.0.2",
   "tested_commit": "7f82b1f318cb1160afdca2fccf5686c27d257545",
   "branch": "main",
-  "delivery": "本地 S6 文档提交，通过 git log -1 --grep='^S6: ' 查询，尚未推送第二阶段",
-  "status": "S5 实机核心通过，S6 部分阻塞",
+  "delivery": "本地 S6 文档与补测提交，通过 git log -1 --grep='^S6: ' 查询。第二阶段未推送。",
+  "status": "Phase 02 P0 已通过",
   "milestones": {
     "S0": "2ee29cf5579925d1f9e57ff05d3fccefb1df3e2c",
     "S1": "5dc17b82f63128b1241814c72cb49372d6934f7a",
     "S2": "4ba8ce24e1feeda6dbfe108eb2eec2a891ec4f64",
     "S3": "fdc779581791ce5f0d56385f206b04cf78eab591",
     "S4": "fe5de9a179ed4a593e434bfc02931f950a7e8253",
-    "S5": "7f82b1f318cb1160afdca2fccf5686c27d257545"
+    "S5": "7f82b1f318cb1160afdca2fccf5686c27d257545",
+    "S6_initial": "5eeafb7b05ae94f6a3aa81aeb3469efd5fd0c3e3"
   },
   "results": {
-    "PASS": 18,
+    "PASS": 19,
     "FAIL": 0,
-    "BLOCKED": 1,
+    "BLOCKED": 0,
     "NOT_RUN": 1
   },
   "evidence": [
@@ -29,19 +30,22 @@
   "verified": [
     "真实 PyTorch CPU 第 30 步恢复，下一步 31，最终 100，与独立参考精确相同",
     "64 MiB direct 在 16 MiB 处中断后仅发送 48 MiB",
-    "源码与 wheel 各 45 项，单机隔离冷安装可训练"
+    "源码与 wheel 各 45 项，单机隔离冷安装可训练",
+    "冷安装 wheel 在新双机完成训练复现和 64 MiB 续传",
+    "Git + SSH 辅助对照五个步骤通过，已核查全部临时目录与授权"
   ],
   "live_artifacts": "已清理，仅有历史记录",
-  "blockers": [
-    "P2-T20 原端点连接被拒绝，未进入认证"
-  ],
+  "blockers": [],
   "next_actions": [
-    "确认原双机运行状态及 SSH 端点，复核指纹和实例身份。",
-    "在现有授权范围内使用冷安装 wheel 运行双机示例并完成清理，更新 T20。",
-    "单独记录 Git + SSH 对照。获授权后再验证第二 Agent。"
+    "如有单独授权，验证第二 Agent 仅凭最小交接继续任务。",
+    "扩大文件系统与异构环境覆盖，评估 Phase 03 的依赖和任务可视化。"
   ],
   "restrictions": [
     "勿把旧地址的身份自动套用于新实例",
     "不得擅自开机、改动远端已有授权、推送或改变仓库权限"
+  ],
+  "not_run": [
+    "P2-T18 独立 Agent 接力",
+    "真实用户手工计时"
   ]
 }
