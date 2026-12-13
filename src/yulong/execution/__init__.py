@@ -142,7 +142,15 @@ def record(db, r, data):
             phase, error = "failed", "OUTPUT_INCOMPLETE"
     if phase == "failed" and not error:
         error = "PROCESS_FAILED"
-    # S3 validators run before terminal status is committed.
+    if phase == "succeeded" and spec.get("checkpoint") and not r["migration_id"]:
+        from yulong.artifacts import checkpoints
+
+        try:
+            checkpoints.seal(db, r, step)
+        except Error as e:
+            if e.code.startswith(("SSH_", "HOST_", "AUTH_", "DNS_")):
+                raise
+            phase, error = "failed", e.code
     fields = dict(
         execution_state=phase,
         observation="observed",

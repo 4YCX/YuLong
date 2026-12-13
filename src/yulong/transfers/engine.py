@@ -4,6 +4,7 @@ import fcntl
 import sqlite3
 import subprocess
 import time
+import os
 import threading
 from yulong.db import DB
 from pathlib import Path
@@ -72,6 +73,7 @@ def plan(
     allow_relay=False,
     config=None,
     source_path=None,
+    stage_id=None,
 ):
     src, _ = resources.active(db, source)
     dst, _ = resources.active(db, dest)
@@ -91,6 +93,7 @@ def plan(
         target_path=remote_path(path),
         bytes_total=a["size_bytes"],
         peer_config=config,
+        stage_id=stage_id,
     )
     info = target(db, t)
     route = None
@@ -130,7 +133,7 @@ def plan(
     return dict(
         **row,
         source_path=loc["remote_path"],
-        resumable=False,
+        resumable=mode == "direct",
         local_stream=mode == "relay",
         free_bytes=info["free"],
         route=route,
@@ -160,7 +163,7 @@ def relay(db, src, dst, send, receive):
                 stderr=subprocess.DEVNULL,
             )
             left.stdout.close()
-            rc1 = left.wait(timeout=3600)
+            rc1 = left.wait(timeout=timeout("TOTAL", 3600))
             rc2 = right.wait(timeout=120)
             check(
                 rc1 == rc2 == 0, "RELAY_COPY_FAILED", source_exit=rc1, target_exit=rc2
@@ -202,6 +205,10 @@ def progress(db, t):
                                 or current["attempt"] != t["attempt"]
                             ):
                                 return
+                            local.conn.execute(
+                                "UPDATE transfer SET observed_bytes=? WHERE id=?",
+                                (n, t["id"]),
+                            )
                             local.event(
                                 "transfer",
                                 t["id"],
@@ -223,23 +230,46 @@ def progress(db, t):
         thread.join(timeout=1)
 
 
+def timeout(name, default):
+    try:
+        value = int(os.environ.get("YULONG_" + name + "_TIMEOUT", default))
+    except ValueError:
+        raise Error("INVALID_TIMEOUT") from None
+    check(0 < value <= 604800, "INVALID_TIMEOUT")
+    return value
+
+
 def copy(db, t, loc, limit):
     src, dst = loc["resource_id"], t["target_resource_id"]
-    receive = dict(op="receive", size=t["bytes_total"], **fields(t))
+    offset = t["verified_prefix_bytes"] or 0
+    options = dict(offset=offset, idle=timeout("IDLE", 120))
+    receive = dict(
+        op="receive",
+        size=t["bytes_total"],
+        prefix_hash=t.get("prefix_hash"),
+        **options,
+        **fields(t),
+    )
     send = dict(
         path=loc["remote_path"],
         size=t["bytes_total"],
         mtime=loc["mtime_ns"],
         limit=limit,
+        **options,
     )
     if t["mode"] == "relay":
         relay(db, src, dst, dict(op="send", **send), receive)
     else:
         argv = peer(db, dst, t["peer_config"], receive)
         result = resources.call(
-            db, src, "direct", REMOTE, timeout=3600, peer=argv, **send
+            db, src, "direct", REMOTE, timeout=timeout("TOTAL", 3600), peer=argv, **send
         )
-        check(result.get("received") == t["bytes_total"], "DIRECT_COPY_FAILED")
+        check(
+            result.get("received") == t["bytes_total"]
+            and result.get("sent") == t["bytes_total"] - offset,
+            "DIRECT_COPY_FAILED",
+        )
+        return result["sent"]
 
 
 @contextmanager
@@ -277,7 +307,9 @@ def commit(db, t, m, elapsed):
 
 def run(db, tid, action, limit=None):
     row = db.get("transfer", tid)
-    check(action != "resume", "RESUME_UNSUPPORTED", retry=True)
+    check(
+        action != "resume" or row["mode"] == "direct", "RESUME_UNSUPPORTED", retry=True
+    )
     check(limit is None or limit > 0)
     with lock(db, row["id"]):
         t = db.get("transfer", tid)
@@ -286,7 +318,7 @@ def run(db, tid, action, limit=None):
         check(t["status"] != "cancelled", "TRANSFER_CANCELLED")
         if action == "start":
             check(t["status"] == "planned", "RETRY_REQUIRED")
-        if action == "retry":
+        if action in ("retry", "resume"):
             check(
                 t["status"] in ("interrupted", "failed", "running", "verifying"),
                 "NOT_RETRYABLE",
@@ -320,25 +352,56 @@ def run(db, tid, action, limit=None):
                     t,
                     "interrupted",
                     error_code="TRANSFER_INTERRUPTED",
-                    bytes_confirmed=info["partial"],
+                    observed_bytes=info["partial"],
+                    bytes_confirmed=None,
                 )
             check(t["mode"] != "reuse", "TARGET_CHANGED")
             loc = artifacts.verify(db, db.get("location", t["source_location_id"]))
-            if info["partial"] is not None:
+            target(db, t, "capabilities")
+            prefix = None
+            offset = 0
+            if action == "resume":
+                check(info["partial"] is not None and t["attempt"], "NO_PARTIAL")
+                proof = target(db, t, "prefix", size=t["bytes_total"])
+                offset = proof["offset"]
+                prefix = resources.call(
+                    db,
+                    loc["resource_id"],
+                    "source_prefix",
+                    REMOTE,
+                    timeout=900,
+                    path=loc["remote_path"],
+                    offset=offset,
+                )["hash"]
+                check(prefix == proof["hash"], "RESUME_PREFIX_MISMATCH")
+            elif info["partial"] is not None:
                 target(db, t, "discard")
-            check(target(db, t)["free"] >= t["bytes_total"], "INSUFFICIENT_SPACE")
+            check(
+                target(db, t)["free"] >= t["bytes_total"] - offset, "INSUFFICIENT_SPACE"
+            )
             t = update(
                 db,
                 t,
                 "running",
                 started_at=now(),
                 error_code=None,
-                attempt=uid(),
+                attempt=t["attempt"] if offset else uid(),
+                attempt_number=t["attempt_number"] + 1,
+                verified_prefix_bytes=offset,
+                bytes_sent_this_attempt=None,
+                observed_bytes=offset,
                 bytes_confirmed=None,
             )
+            t["prefix_hash"] = prefix
             with progress(db, t):
-                copy(db, t, loc, limit)
-            t = update(db, t, "verifying")
+                sent = copy(db, t, loc, limit)
+            t = update(
+                db,
+                t,
+                "verifying",
+                bytes_sent_this_attempt=sent,
+                observed_bytes=t["bytes_total"],
+            )
             fresh = artifacts.verify(db, loc)
             check(fresh["mtime_ns"] == loc["mtime_ns"], "SOURCE_CHANGED")
             target(db, t, "publish", sha256=a["sha256"], size=t["bytes_total"])
@@ -365,6 +428,7 @@ def run(db, tid, action, limit=None):
                     "SSH_TIMEOUT",
                     "SSH_UNREACHABLE",
                     "TRANSFER_INTERRUPTED",
+                    "TRANSFER_IDLE",
                     "RELAY_COPY_FAILED",
                     "DIRECT_COPY_FAILED",
                 )

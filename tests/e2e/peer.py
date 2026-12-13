@@ -22,7 +22,7 @@ if q["expected"]!=identity():sys.exit(1)
 if q["op"]=="identity":print(json.dumps({"identity":identity()}))
 elif q["op"]=="receive" and type(q["size"]) is int and 0<q["size"]<=67108864:
     if q["path"] not in [str(root/n) for n in ("sample.pt","recovery.pt")]:sys.exit(1)
-    if any(root.glob("*.partial")):sys.exit(1)
+    if any(root.glob("*.partial")) and not q.get("offset"):sys.exit(1)
     print(json.dumps(receive(q)))
 else:sys.exit(1)
 """

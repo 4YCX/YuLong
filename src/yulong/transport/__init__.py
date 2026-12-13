@@ -15,7 +15,8 @@ OPTIONS = [
     "-oUpdateHostKeys=no",
     "-oForwardAgent=no",
     "-oClearAllForwardings=yes",
-    "-oConnectTimeout=7",
+    "-oConnectTimeout="
+    + str(max(1, min(600, int(os.getenv("YULONG_CONNECT_TIMEOUT", "7"))))),
     "-oServerAliveInterval=10",
     "-oServerAliveCountMax=2",
     "-oControlMaster=no",

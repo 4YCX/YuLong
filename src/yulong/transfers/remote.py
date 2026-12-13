@@ -1,6 +1,9 @@
 """Remote transfer operations. Publication is a separate, controller-only call."""
 
 import fcntl
+import hashlib
+import select
+from uuid import uuid4
 import time
 import os
 import stat
@@ -63,29 +66,109 @@ def inspect_target(q):
         return result
 
 
+def capabilities(q):
+    with parent(q["path"]) as (fd, _):
+        first = ".yulong-probe-" + str(uuid4())
+        second = first + ".link"
+        own = {}
+        feature = "CREATE"
+        try:
+            with os.fdopen(
+                os.open(first, os.O_CREAT | os.O_EXCL | os.O_RDWR, 0o600, dir_fd=fd),
+                "r+b",
+            ) as f:
+                own[first] = os.fstat(f.fileno())
+                feature = "FLOCK"
+                fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                feature = "XATTR"
+                os.setxattr(f.fileno(), "user.yulong.attempt", b"probe")
+                require(
+                    os.getxattr(f.fileno(), "user.yulong.attempt") == b"probe",
+                    "XATTR_UNAVAILABLE",
+                )
+                feature = "HARDLINK"
+                os.link(
+                    first, second, src_dir_fd=fd, dst_dir_fd=fd, follow_symlinks=False
+                )
+                own[second] = own[first]
+                feature = "FSYNC"
+                os.fsync(f.fileno())
+                os.fsync(fd)
+        except OSError:
+            raise RuntimeError(feature + "_UNAVAILABLE")
+        finally:
+            for name, s in own.items():
+                if os.path.samestat(s, os.stat(name, dir_fd=fd, follow_symlinks=False)):
+                    os.unlink(name, dir_fd=fd)
+        return {"flock": True, "xattr": True, "hardlink": True, "fsync": True}
+
+
+def hash_prefix(f, n):
+    h = hashlib.sha256()
+    while n:
+        data = f.read(min(BLOCK, n))
+        require(data, "RESUME_PREFIX_MISMATCH")
+        h.update(data)
+        n -= len(data)
+    return h.hexdigest()
+
+
+def source_prefix(q):
+    with parent(q["path"]) as (fd, name), regular(fd, name) as (f, s):
+        require(0 < q["offset"] <= s.st_size, "RESUME_OFFSET_INVALID")
+        return {"hash": hash_prefix(f, q["offset"])}
+
+
+def owned(f, q):
+    try:
+        owner = os.getxattr(f.fileno(), "user.yulong.attempt")
+    except OSError:
+        raise RuntimeError("PARTIAL_UNOWNED")
+    require(owner == q["attempt"].encode(), "PARTIAL_UNOWNED")
+
+
 def receive(q):
-    require(0 <= q["size"], "INVALID_SIZE")
+    offset = q.get("offset", 0)
+    require(type(offset) is int and 0 <= offset <= q["size"], "INVALID_SIZE")
     with parent(q["path"]) as (fd, name):
         temp = partial(q)
-        flags = os.O_CREAT | os.O_EXCL | os.O_WRONLY | os.O_NOFOLLOW
-        with os.fdopen(os.open(temp, flags, 0o600, dir_fd=fd), "wb", buffering=0) as f:
-            fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        flags = os.O_RDWR | os.O_NOFOLLOW | os.O_NONBLOCK
+        if not offset:
+            flags |= os.O_CREAT | os.O_EXCL
+        with os.fdopen(os.open(temp, flags, 0o600, dir_fd=fd), "r+b", buffering=0) as f:
             try:
+                fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                raise RuntimeError("REMOTE_BUSY")
+            st = os.fstat(f.fileno())
+            require(stat.S_ISREG(st.st_mode) and st.st_nlink == 1, "PARTIAL_UNOWNED")
+            if offset:
+                owned(f, q)
+                require(
+                    st.st_size == offset and hash_prefix(f, offset) == q["prefix_hash"],
+                    "RESUME_PREFIX_MISMATCH",
+                )
+                require(
+                    os.fstat(f.fileno()).st_size == offset, "RESUME_PREFIX_MISMATCH"
+                )
+            else:
                 os.setxattr(f.fileno(), "user.yulong.attempt", q["attempt"].encode())
-            except OSError:
-                if os.path.samestat(
-                    os.fstat(f.fileno()),
-                    os.stat(temp, dir_fd=fd, follow_symlinks=False),
-                ):
-                    os.unlink(temp, dir_fd=fd)
-                raise RuntimeError("XATTR_UNAVAILABLE")
-            remaining = q["size"]
-            while remaining:
-                data = sys.stdin.buffer.read(min(BLOCK, remaining))
+            remaining = q["size"] - offset
+            storage = os.fstatvfs(fd)
+            require(
+                storage.f_bavail * storage.f_frsize >= remaining, "INSUFFICIENT_SPACE"
+            )
+            while True:
+                require(
+                    select.select([0], [], [], q.get("idle", 120))[0], "TRANSFER_IDLE"
+                )
+                data = os.read(0, min(BLOCK, remaining or 1))
+                if not remaining:
+                    require(not data, "SOURCE_CHANGED")
+                    break
                 require(data, "TRANSFER_INTERRUPTED")
                 require(f.write(data) == len(data), "SHORT_WRITE")
                 remaining -= len(data)
-            require(not sys.stdin.buffer.read(1), "SOURCE_CHANGED")
             os.fsync(f.fileno())
     return {"received": q["size"]}
 
@@ -111,6 +194,10 @@ def finish(q):
                 os.path.samestat(s, os.stat(temp, dir_fd=fd, follow_symlinks=False)),
                 "PARTIAL_UNOWNED",
             )
+            if q["op"] == "prefix":
+                require(s.st_nlink == 1, "PARTIAL_UNOWNED")
+                require(0 < s.st_size <= q["size"], "RESUME_OFFSET_INVALID")
+                return {"offset": s.st_size, "hash": hash_prefix(f, s.st_size)}
             if q["op"] == "publish":
                 m = metadata(fd, temp, True)
                 require(
@@ -129,11 +216,23 @@ def stream(q, out):
         require(
             s.st_size == q["size"] and s.st_mtime_ns == q["mtime"], "SOURCE_CHANGED"
         )
+        f.seek(q.get("offset", 0))
+        sent = 0
+        os.set_blocking(out.fileno(), False)
         for block in iter(lambda: f.read(BLOCK), b""):
-            out.write(block)
+            data = memoryview(block)
+            while data:
+                require(
+                    select.select([], [out.fileno()], [], q.get("idle", 120))[1],
+                    "TRANSFER_IDLE",
+                )
+                n = os.write(out.fileno(), data)
+                sent += n
+                data = data[n:]
             if q.get("limit"):
                 time.sleep(len(block) / (q["limit"] * 1024))
         out.flush()
+        return sent
 
 
 def send(q):
@@ -168,10 +267,10 @@ def direct(q):
         stderr=subprocess.DEVNULL,
     ) as p:
         try:
-            stream(q, p.stdin)
+            sent = stream(q, p.stdin)
             p.stdin.close()
             require(p.wait(timeout=90) == 0, "DIRECT_COPY_FAILED")
-            return json.loads(p.stdout.read(2048))
+            return dict(json.loads(p.stdout.read(2048)), sent=sent)
         finally:
             if p.poll() is None:
                 p.kill()
@@ -179,6 +278,9 @@ def direct(q):
 
 OPS.update(
     progress=sample,
+    capabilities=capabilities,
+    prefix=finish,
+    source_prefix=source_prefix,
     target=inspect_target,
     receive=receive,
     publish=finish,

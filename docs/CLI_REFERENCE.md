@@ -43,3 +43,7 @@
 experiment add --task ID --spec FILE、experiment list --task ID、experiment show ID。JSON 至多 16 KiB，schema_version=1，必填 name、snapshot、argv、target_steps。仅接受 python 加 Git 跟踪的入口文件及显式参数。progress=jsonl 从 YULONG_RUN_DIR/progress.jsonl 读取 step。segment_steps 可短于目标。相同定义幂等，变更生成新版本。
 
 run start --experiment ID --workspace ID --request-id KEY 在已验证的远端运行。建议每次意图传唯一稳定 KEY，回执丢失复用原 KEY。run show|refresh|cancel ID、run logs ID --tail 50。日志上限 32 KiB 和 200 行，仅私下查看。执行终态以 execution_state 为准，取消映射到旧版 interrupted。unknown 观测不代表失败。未指定协议时无百分比。
+
+checkpoint register --run ID [--manifest ABS]、checkpoint show ID、checkpoint verify ID --resource ALIAS。约定 YULONG_RUN_DIR/manifest.json，成员为同目录普通文件，封存时声明 sealed=true、schema_version=1、run_id、experiment_id、step、format、members。成员含 path、size、sha256、roles 及一个 entry=true 的加载入口。配置 checkpoint 的训练段结束时自动核验。byte_integrity 与 resume_validation 分离。
+
+0.0.2 取代旧版续传说明。transfer resume ID [--limit-kib N] 只支持 direct 的同一 UUID、同一已归属 partial，重复完成幂等。status 输出 observed_bytes、verified_prefix_bytes、bytes_sent_this_attempt、attempt_number。TRANSFER_IDLE 或控制断开先 reconcile，前缀损坏需确认后 retry。relay 仍拒绝 resume。YULONG_CONNECT_TIMEOUT、YULONG_IDLE_TIMEOUT、YULONG_TOTAL_TIMEOUT 分别控制 SSH 连接、流等待和复制上限秒数，默认 7、120、3600。执行前检查锁、xattr、硬链接与 fsync，缺失能力请更换目标文件系统。

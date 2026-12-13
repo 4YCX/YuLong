@@ -14,7 +14,7 @@ def configure(groups, commands):
             p.add_argument("--from", dest="source", required=True)
             p.add_argument("--to", required=True)
             p.add_argument("--peer-config", help="trusted SSH config on source host")
-        if name in ("start", "retry"):
+        if name in ("start", "retry", "resume"):
             p.add_argument("--limit-kib", type=int)
     p = c["plan"]
     p.add_argument("--target", required=True)
@@ -46,11 +46,12 @@ def execute(db, a):
         row = db.get("transfer", a.id)
         if a.refresh and row["status"] != "completed":
             info = engine.target(db, row)
+            row["observed_bytes"] = info["partial"]
             row["observed_partial_bytes"] = info["partial"]
             row["remote_busy"] = info.get("busy", False)
             with db.tx():
                 db.event(
                     "transfer", row["id"], "progress", bytes_observed=info["partial"]
                 )
-        return dict(**row, resumable=False)
+        return dict(**row, resumable=row["mode"] == "direct")
     return engine.run(db, a.id, a.action, getattr(a, "limit_kib", None))
