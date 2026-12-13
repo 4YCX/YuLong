@@ -13,3 +13,10 @@
 `artifact register --project NAME --resource ALIAS --path ABS [--kind checkpoint] [--hash | --metadata-only] [--metadata JSON] [--run ID] [--new-version]`。重复登记按位置查找，变化时报 SOURCE_CHANGED，确认新版本后显式另建身份。仅声明的路径需先 verify。元数据只接受小型 JSON 对象，不放秘密。
 
 `artifact list --project NAME`、`artifact show ID`、`artifact verify ID --resource ALIAS [--path ABS]`。有多个同机位置时须选路径。仅接受规范绝对路径，逐级拒绝符号链接。verified 代表最近一次观测有完整哈希副本，lost 仅针对已登记且全都确认缺失或损坏的位置。
+
+## 传输
+
+- `transfer probe --from A --to B [--peer-config ABS]` 从 A 以 OpenSSH 连接 B，验证身份。peer-config 是 A 上受信的配置文件。需预先具备互访的认证与主机信任。
+- `transfer plan ID --from A --to B --target ABS [--source-path ABS] [--mode auto|direct|relay] [--allow-relay] [--peer-config ABS]`。ID 为 Artifact UUID，返回 Transfer UUID。同内容目标是 reuse，未校验的纯声明不能作来源。relay 消耗本地网络。计划只写本地状态。
+- `transfer start|retry UUID [--limit-kib N]`。限速只适用于源流。status UUID [--refresh] 可读取远端临时长度。没有可靠数值时为 null。大文件先核实空间与超时限制。
+- `transfer reconcile UUID` 检查远端是否已经发布。REMOTE_BUSY 时等待；interrupted 可 retry 从头重传。resume 返回 RESUME_UNSUPPORTED。cancel 用于停止后清理未完成任务，先中断活动控制器并确认目标无写锁。失败时保留归属可核实的临时文件，绝不删除源。

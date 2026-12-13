@@ -25,6 +25,7 @@ def fixture(q):
         (root/"marker").unlink()
         root.rmdir()
         return {"removed":True}
+    if op=="inventory":return {"names":sorted(p.name for p in root.iterdir())}
     name=q["name"]
     require(Path(name).name==name and name not in ("","..","marker"),"INVALID_PATH")
     path=root/name
@@ -39,7 +40,6 @@ def fixture(q):
         return {"deleted":name}
     if op=="digest":
         return {"size":path.stat().st_size,"sha256":subprocess.check_output(["sha256sum"],stdin=path.open("rb")).split()[0].decode()}
-    if op=="inventory":return {"names":sorted(p.name for p in root.iterdir())}
     raise RuntimeError("INVALID_ACTION")
 OPS["fixture"]=fixture
 """
