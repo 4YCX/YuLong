@@ -1,0 +1,81 @@
+import argparse
+import sys
+import os
+import sqlite3
+import shutil
+import platform
+from contextlib import closing
+from yulong.core import Error, dump, state_dir
+from yulong.db import DB
+
+
+def commands(parser, names):
+    sub = parser.add_subparsers(required=True, dest="action")
+    return {name: sub.add_parser(name) for name in names.split()}
+
+
+def parser():
+    p = argparse.ArgumentParser(
+        prog="yulong", description="YuLong · Personal AI Infrastructure"
+    )
+    p.add_argument("--version", action="version", version="0.0.1")
+    p.add_argument("--state-dir", default=state_dir())
+    p.add_argument(
+        "--json",
+        action="store_true",
+        help="machine output (also accepted after subcommand)",
+    )
+    groups = p.add_subparsers(dest="group", required=True)
+    for name in ("init", "doctor"):
+        groups.add_parser(name)
+    add = commands(groups.add_parser("project"), "add list")["add"]
+    add.add_argument("--name", required=True)
+    add.add_argument("--description", default="")
+    return p
+
+
+def execute(db, a):
+    if a.group == "init":
+        return {"schema": 1, "version": "0.0.1"}
+    if a.group == "doctor":
+        return {
+            "python": platform.python_version(),
+            "sqlite": sqlite3.sqlite_version,
+            **{k: bool(shutil.which(k)) for k in ("ssh", "ssh-keygen", "rsync", "git")},
+        }
+    if a.group == "project":
+        if a.action == "list":
+            return db.rows("SELECT * FROM project")
+        return db.project(a.name, a.description)
+
+
+def main():
+    os.umask(0o077)
+    argv = sys.argv[1:]
+    if "--json" in argv:
+        argv.remove("--json")
+        argv.insert(0, "--json")
+    a = parser().parse_args(argv)
+    try:
+        db = DB(a.state_dir)
+        with closing(db.conn):
+            result = execute(db, a)
+        print(dump(result))
+    except (Error, sqlite3.Error, OSError, ValueError, KeyboardInterrupt) as e:
+        error = (
+            e
+            if isinstance(e, Error)
+            else Error(
+                "INTERRUPTED"
+                if isinstance(e, KeyboardInterrupt)
+                else "CONSTRAINT"
+                if isinstance(e, sqlite3.IntegrityError)
+                else "LOCAL_ERROR"
+            )
+        )
+        print(dump({"error": error.code, **error.info}), file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

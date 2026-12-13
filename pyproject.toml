@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools==75.6.0", "wheel==0.45.1"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "yulong-infra"
+version = "0.0.1"
+description = "Personal AI Infrastructure — remote resource and artifact records"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.optional-dependencies]
+test = ["pytest==8.3.4", "ruff==0.9.10"]
+
+[project.scripts]
+yulong = "yulong.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests/unit", "tests/integration"]
