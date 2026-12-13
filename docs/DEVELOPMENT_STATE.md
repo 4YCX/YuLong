@@ -4,3 +4,4 @@
 
 - S0 已实测，见 reports/environment/phase01.md。SSH 认证成功，互访认证待验，GitHub 初始未登录。
 - S1 已完成。隔离安装与 doctor 成功，pytest -q 为 1 passed，验证重启、幂等、事件、权限和 FK。下一步是 S2 实机登记。
+- S2 已完成。8 项本地测试通过。两端 SSH 注册、刷新、私有目录标记隔离均通过。见环境报告与 tests/e2e/fixture.py。下一步 S3。

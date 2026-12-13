@@ -7,6 +7,7 @@ import platform
 from contextlib import closing
 from yulong.core import Error, dump, state_dir
 from yulong.db import DB
+from yulong import resources
 
 
 def commands(parser, names):
@@ -31,10 +32,13 @@ def parser():
     add = commands(groups.add_parser("project"), "add list")["add"]
     add.add_argument("--name", required=True)
     add.add_argument("--description", default="")
+    resources.configure(groups, commands)
     return p
 
 
 def execute(db, a):
+    if a.group == "resource":
+        return resources.execute(db, a)
     if a.group == "init":
         return {"schema": 1, "version": "0.0.1"}
     if a.group == "doctor":

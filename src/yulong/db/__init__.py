@@ -105,8 +105,12 @@ class DB:
 
     def get(self, table, ref):
         assert table in TABLES
-        suffix = {"resource": " OR alias=?1", "project": " OR name=?1"}.get(table, "")
-        return self.one(f"SELECT * FROM {table} WHERE id=?1" + suffix, ref)
+        suffix = {"resource": " OR alias=?", "project": " OR name=?"}.get(table, "")
+        return self.one(
+            f"SELECT * FROM {table} WHERE id=?" + suffix,
+            ref,
+            *((ref,) if suffix else ()),
+        )
 
     def event(self, table, id, kind, severity="info", **details):
         self.conn.execute(
