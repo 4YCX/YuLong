@@ -24,3 +24,46 @@ Git + SSH 辅助对照使用 tests/e2e/control.py，按 setup、source、copy、
 
 1. 先按 [README](../README.md) 隔离安装，执行 `ruff check src tests`、`ruff format --check src tests` 和 `pytest -q`；安装 `[gui]` 后可用 `QT_QPA_PLATFORM=offscreen pytest -q tests/gui/test_console.py` 运行无显示 GUI 自动化，再在真实桌面会话运行不带 offscreen 的 `tests/gui/test_console.py`。
 2. 真实双机测试使用 [examples/phase03_demo/README.md](../examples/phase03_demo/README.md)、`tests/e2e/phase03.py`（CLI 控制）、`tests/e2e/desktop_live.py`（真实 Qt + 双机两段重启与 CLI 一致性核对）、`tests/e2e/queue_live.py`（回执丢失、断联 unknown、取消与 exit 19 失败重试）和 `tests/e2e/control.py`（Git + SSH 辅助对照）。私有证据、截图与数据库只留仓库外独立目录，不提交或外发。
+
+## Phase 03.1 收束
+
+用 git rev-parse HEAD 核对测试目标，保持工作树和打包目录分离。先核验资料里的源码提交、报告提交、分支和远端祖先关系，再看提交后改动。工作目录与测试现场不可混用。以下在仓库根目录执行，所有网络及工具安装应在允许范围内，亦可使用经校验的离线 wheel 缓存。
+
+```bash
+set -euo pipefail
+umask 077
+out="$(mktemp -d)"
+export YULONG_STATE_DIR="$out/state"
+unset PYTHONPATH
+ruff check src tests
+ruff format --check src tests
+python -m pytest -q --junitxml="$out/source.xml"
+QT_QPA_PLATFORM=offscreen python -m pytest -q tests/gui
+python -m pytest -sq tests/gui
+mkdir "$out/source"
+git archive HEAD | tar -x -C "$out/source"
+cd "$out/source"
+python -m pip wheel . --no-deps -w "$out/wheel"
+for variant in cli gui; do
+  python3 -m venv "$out/$variant"
+done
+"$out/cli/bin/python" -m pip install --find-links "$out/wheel" 'yulong-infra==0.0.3' pytest==8.3.4
+"$out/gui/bin/python" -m pip install --find-links "$out/wheel" 'yulong-infra[gui]==0.0.3' pytest==8.3.4
+(
+  export PATH="$out/cli/bin:$PATH"
+  python -I -c 'import yulong,importlib.util as u; print(yulong.__file__); assert u.find_spec("PySide6") is None'
+  yulong init --json
+  yulong doctor --json
+  yulong --version
+  if yulong gui --json 2>"$out/no-gui.json"; then exit 1; fi
+  grep GUI_UNAVAILABLE "$out/no-gui.json"
+  python -m pytest -q --junitxml="$out/cli.xml"
+)
+export PATH="$out/gui/bin:$PATH"
+python -I -c 'import yulong,PySide6;print(yulong.__file__,PySide6.__version__)'
+python -m pytest -sq tests/gui --junitxml="$out/gui.xml"
+```
+
+确认两个 yulong 模块路径均属于对应环境的 site-packages。使用 [四节点复跑说明](../examples/phase03_demo/README.md) 的新 UUID、显式审批及隔离目录。先在源码跑三路径，再单独跑 queue_live、phase03 和 desktop_live。使用 GUI 冷安装解释器和归档中的脚本再次运行 desktop_live，不复用输出目录。保存聚合结果，逐项核对控制器丢回执与失败重试、禁访源、目标复验、所有授权撤销和远端目录不存在。对照脚本只用于确定性 CPU 样例。
+
+区分负例的预期错误与非预期失败。GUI 的刻意重启、CLI 竞争及禁访注错时间不纳入等价 DAG 主流程。覆盖此类注错的 desktop_live 总用时不能与 desktop_compare 核心用时直接比较。真实用户调研和独立 Agent 产品接力分别标记；换开发工具没有验证产品接力。
