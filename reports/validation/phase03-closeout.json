@@ -22,7 +22,7 @@
     "preserved": true
   },
   "tested_commit": "44fc527e740f693f307c6c74df01f578c076ce0c",
-  "report_commit": null,
+  "report_commit": "70ccc19e901b8d0f553ae16a2620104cf718c9e0",
   "report_commit_lookup": "git log -1 --format=%H -- reports/validation/phase03-closeout.md",
   "milestones": {
     "R1": "8c152defcd1e5bcba2a4c62775c6f73b02fee44d",
