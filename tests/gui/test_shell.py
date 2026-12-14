@@ -131,3 +131,77 @@ def test_offline_journey(qt, tmp_path):
     w.open_project(pid, True)
     assert w.route == "Knowledge" and w.selection["id"] == n["id"]
     w.close()
+
+
+def test_s3_pty_env_metrics_and_workflow_bridge(qt, tmp_path):
+    from yulong.product import command
+    from yulong.db import DB
+    from yulong.gui.terminal import PtySession
+
+    db = DB(tmp_path)
+    p = command(db, "project", name="S3Proj", root=str(tmp_path), index_only=True)
+    pid = p["id"]
+    env = command(
+        db, "environment", project_id=pid, name="local-env", workdir=str(tmp_path)
+    )
+    exp = command(db, "experiment", project_id=pid, name="Exp1")
+    run = command(
+        db, "register_run", project_id=pid, experiment_id=exp["id"], name="r1"
+    )
+    command(
+        db,
+        "ingest_metrics",
+        project_id=pid,
+        run_id=run["id"],
+        name="loss",
+        step=1,
+        value=0.8,
+    )
+    command(
+        db,
+        "ingest_metrics",
+        project_id=pid,
+        run_id=run["id"],
+        name="loss",
+        step=2,
+        value=0.4,
+    )
+
+    w = Desktop(tmp_path)
+    w.show()
+    idle(w)
+    w.go("Environments", pid, "Environments", env["id"])
+    assert w.selection["id"] == env["id"]
+    w.run_action("Check readiness", env)
+    idle(w)
+    assert w.data["environments"][0]["readiness"] == "ready"
+
+    w.open_terminal({"environment_id": env["id"], "project_id": pid})
+    for _ in range(100):
+        QTest.qWait(20)
+        if w.term_tabs.count() == 1:
+            break
+    assert w.term_tabs.count() == 1
+    sess = w.term_tabs.widget(0)
+    assert isinstance(sess, PtySession) and sess.is_running()
+    sess.send(b"echo YULONG_PTY_MARKER\n")
+    for _ in range(150):
+        QTest.qWait(20)
+        if "YULONG_PTY_MARKER" in sess.view.toPlainText():
+            break
+    assert "YULONG_PTY_MARKER" in sess.view.toPlainText()
+
+    # Switching route/project keeps bound terminal untouched
+    w.go("Experiments", pid, "Compare")
+    assert w.term_tabs.count() == 1 and sess.title.startswith("S3Proj")
+    w.go("Work", pid)
+    w.run_action("Workflows")
+    assert len(w.children_windows) == 1
+    win = w.children_windows[0]
+    for _ in range(150):
+        QTest.qWait(15)
+        if not win.pending:
+            break
+    win.close()
+    sess.terminate()
+    w.close()

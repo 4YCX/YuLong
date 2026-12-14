@@ -213,6 +213,8 @@ class Pages:
             return self.overview()
         if self.route == "Settings":
             return self.settings_page()
+        if self.route == "Experiments" and self.tab == "Compare":
+            return self.compare_page()
         rows, cols = self.records()
         self.visible_items = rows
         if self.tab == "Tasks" or self.route == "Projects":
@@ -311,7 +313,153 @@ class Pages:
             self.content.addWidget(label(self.trn("No matching records"), "muted"))
 
     def filters(self):
-        return []
+        if self.route not in ("Activity", "Experiments", "Resources"):
+            return []
+        widgets = []
+        if self.route == "Activity" and self.tab != "Events":
+            proj = W.QComboBox()
+            proj.setObjectName("filterProject")
+            proj.addItem(self.trn("All projects"), "__all__")
+            proj.addItem("Unassigned", "__none__")
+            for p in self.data.get("projects", []):
+                proj.addItem(p["name"], p["id"])
+            st = W.QComboBox()
+            st.setObjectName("filterState")
+            st.addItem("All States", "__all__")
+            for s in (
+                "Running",
+                "Starting",
+                "Succeeded",
+                "Failed",
+                "Paused",
+                "Unknown",
+                "cancelled",
+            ):
+                st.addItem(s, s.casefold())
+
+            def apply_filters():
+                if not self.table:
+                    return
+                pv = proj.currentData()
+                sv = st.currentData()
+                q = self.findChild(W.QLineEdit, "filter")
+                txt = q.text().casefold() if q else ""
+                for i, x in enumerate(self.visible_items):
+                    p_ok = (
+                        pv == "__all__"
+                        or (pv == "__none__" and not x.get("project_id"))
+                        or x.get("project_id") == pv
+                    )
+                    s_ok = sv == "__all__" or str(x.get("state", "")).casefold() == sv
+                    t_ok = txt in str(x).casefold()
+                    self.table.setRowHidden(i, not (p_ok and s_ok and t_ok))
+
+            proj.currentIndexChanged.connect(lambda *_: apply_filters())
+            st.currentIndexChanged.connect(lambda *_: apply_filters())
+            widgets.extend([proj, st])
+        return widgets
+
+    def compare_page(self):
+        from .terminal import MetricChart
+
+        runs = self.owned("runs")
+        self.visible_items = runs
+        if not runs:
+            self.content.addWidget(
+                self.card(label("No runs available to compare", "muted"))
+            )
+            return
+        lst = W.QListWidget()
+        lst.setMaximumHeight(130)
+        for r in runs:
+            it = W.QListWidgetItem(
+                f"{r['name']} · {r.get('executor', '')} · {r.get('state', '')}"
+            )
+            it.setData(C.Qt.UserRole, r)
+            it.setCheckState(C.Qt.Checked if lst.count() < 2 else C.Qt.Unchecked)
+            lst.addItem(it)
+        smooth = W.QCheckBox(self.trn("Smoothed"))
+        warn = label("", "muted", True)
+        chart = MetricChart()
+        tbl = W.QTableWidget()
+        tbl.setColumnCount(5)
+        tbl.setHorizontalHeaderLabels(
+            ["Run", "Metric", "Latest", "Unit / Split", "Source / Observed"]
+        )
+        tbl.horizontalHeader().setStretchLastSection(True)
+        tbl.setMinimumHeight(160)
+
+        def update_cmp():
+            picked = [
+                lst.item(i).data(C.Qt.UserRole)
+                for i in range(lst.count())
+                if lst.item(i).checkState() == C.Qt.Checked
+            ]
+            if not picked:
+                chart.set_series([], smooth.isChecked())
+                tbl.setRowCount(0)
+                warn.setText("Select at least one run")
+                return
+            series = []
+            rows = []
+            units = set()
+            splits = set()
+            all_metrics = self.data.get("metrics", [])
+            for r in picked:
+                res = [m for m in all_metrics if m["run_id"] == r["id"]]
+                by_name = {}
+                for pt in res:
+                    by_name.setdefault(pt["name"], []).append(pt)
+                if not by_name:
+                    rows.append((r["name"], "—", "", "—", "Metrics not configured"))
+                    continue
+                for mname, pts in by_name.items():
+                    last = pts[-1]
+                    u = last.get("unit") or ""
+                    sp = last.get("split") or ""
+                    if u:
+                        units.add((mname, u))
+                    if sp:
+                        splits.add((mname, sp))
+                    series.append(
+                        dict(
+                            label=f"{r['name'][:12]}:{mname}",
+                            points=[(p["step"], p["value"]) for p in pts],
+                        )
+                    )
+                    rows.append(
+                        (
+                            r["name"],
+                            mname,
+                            f"{last['value']:.4g} @ {last['step']:g}",
+                            f"{u or '—'} / {sp or '—'}",
+                            f"{last.get('source', '—')} · {last.get('observed_at', '')}",
+                        )
+                    )
+            msgs = []
+            if len({u for _, u in units}) > 1:
+                msgs.append("Unit mismatch across runs — do not rank directly")
+            if len({sp for _, sp in splits}) > 1:
+                msgs.append("Split mismatch across runs")
+            warn.setText(" · ".join(msgs))
+            chart.set_series(series, smooth.isChecked())
+            tbl.setRowCount(len(rows))
+            for i, row in enumerate(rows):
+                for j, val in enumerate(row):
+                    tbl.setItem(i, j, W.QTableWidgetItem(str(val)))
+
+        lst.itemChanged.connect(lambda *_: update_cmp())
+        smooth.toggled.connect(lambda *_: update_cmp())
+        self.content.addWidget(
+            self.card(
+                self.row(label("Compare Runs", "bold"), None, smooth),
+                lst,
+                warn,
+                chart,
+                tbl,
+            )
+        )
+        update_cmp()
 
     def settings_page(self):
         self.content.addWidget(
@@ -319,13 +467,112 @@ class Pages:
         )
 
     def records(self):
+        if self.route == "Activity":
+            if self.tab == "Events":
+                return self.owned("events"), [
+                    "name",
+                    "state",
+                    "entity_id",
+                    "updated_at",
+                ]
+            rows = self.owned("executions")
+            if self.tab != "All Executions":
+                rows = [x for x in rows if x.get("exec_kind") == self.tab]
+            for x in rows:
+                x["project_label"] = (
+                    self.project(x.get("project_id")).get("name", "—")
+                    if x.get("project_id")
+                    else "Unassigned"
+                )
+            return rows, [
+                "name",
+                "project_label",
+                "exec_kind",
+                "executor",
+                "state",
+                "progress",
+                "observation",
+                "updated_at",
+            ]
+        if self.route == "Resources":
+            if self.tab == "Connections":
+                return self.data.get("tunnels", []), [
+                    "name",
+                    "mode",
+                    "bind_addr",
+                    "local_port",
+                    "remote_host",
+                    "remote_port",
+                    "state",
+                ]
+            if self.tab == "Storage":
+                return self.data.get("storage", []), [
+                    "name",
+                    "storage_kind",
+                    "path",
+                    "state",
+                    "writable",
+                    "updated_at",
+                ]
+            rows = self.data.get("resources", [])
+            if self.tab == "History":
+                rows = [
+                    x
+                    for x in rows
+                    if x.get("lifecycle") != "registered"
+                    or x.get("connectivity") in ("offline", "identity_mismatch")
+                ]
+                return rows, [
+                    "name",
+                    "lifecycle",
+                    "connectivity",
+                    "identity_evidence",
+                    "updated_at",
+                ]
+            return rows, [
+                "name",
+                "connectivity",
+                "lifecycle",
+                "used",
+                "capacity",
+                "updated_at",
+            ]
+        if self.route == "Environments":
+            if self.tab == "Resource History":
+                envs = [
+                    x
+                    for x in self.owned("environments")
+                    if x.get("state") == "Detached"
+                ]
+                rels = [
+                    x
+                    for x in self.data.get("resources", [])
+                    if x.get("lifecycle") != "registered"
+                ]
+                return envs + rels, ["name", "state", "workdir", "updated_at"]
+            if self.tab == "AI Bindings":
+                return self.data.get("services", []), ["name", "state", "updated_at"]
+            return self.owned("environments"), [
+                "name",
+                "workdir",
+                "readiness",
+                "default",
+                "state",
+                "updated_at",
+            ]
+        if self.route == "Experiments" and self.tab == "Runs":
+            return self.owned("runs"), [
+                "name",
+                "executor",
+                "state",
+                "progress",
+                "observation",
+                "updated_at",
+            ]
         key = {
             "Work": self.tab.lower(),
             "Projects": "projects",
-            "Resources": "resources",
-            "Activity": "executions",
             "AI Services": "services",
-            "Environments": "environments",
             "Experiments": "experiments",
             "Knowledge": "knowledge",
             "Assets": "assets",

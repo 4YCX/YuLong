@@ -13,6 +13,10 @@ class Work:
 
         def received(result):
             if write:
+                if hasattr(self, "output_view"):
+                    self.output_view.appendPlainText(
+                        f"[{op}] {result.get('id', '')} -> {result.get('state', 'ok')}"
+                    )
                 self.pin = False
                 self.inspector.hide()
                 self.selection = None
@@ -27,7 +31,8 @@ class Work:
             (x["name"] + "  ·  " + x["id"][:6], x["id"])
             for x in self.data.get(key, [])
             if (not pid or x.get("project_id") == pid)
-            and x.get("state") not in ("Archived", "Unregistered", "Detached")
+            and x.get("state")
+            not in ("Archived", "Unregistered", "Detached", "released", "retired")
         ]
 
     def reference_choices(self, pid):

@@ -211,7 +211,38 @@ Continue / Next Steps|继续与下一步
 Active Work & Runs|活跃工作与运行
 Resource Readiness|环境就绪情况
 Recent Findings & Assets|近期发现与资产
-Recent Activity|近期动态""".splitlines()
+Recent Activity|近期动态
+Files|文件浏览
+Git|Git 差异
+Probe|探测资源
+Set slots|设置槽位
+Release|标记释放
+Test storage|测试存储
+Unregister|解除登记
+Check readiness|检查就绪
+Set default|设为默认
+Detach|解除关联
+Register execution|登记执行
+Cancel execution|取消执行
+View Logs|查看日志
+Add Metric|记录指标
+Import Metrics|导入指标
+View Metrics|指标图表
+Bind project|绑定项目
+Start tunnel|启动隧道
+Stop tunnel|停止隧道
+Tunnel status|刷新隧道
+New Tunnel|新建隧道
+Open Terminal|打开终端
+Open Files|浏览文件
+Git Diff|查看 Git 差异
+Reconnect|重连
+Find|查找
+Copy|复制
+Pop out|独立窗口
+External|外部终端
+Raw|原始值
+Smoothed|平滑值""".splitlines()
     )
 )
 ICON = {
