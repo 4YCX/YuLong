@@ -2,6 +2,8 @@
 
 import json
 import math
+import signal
+import hashlib
 import os
 from pathlib import Path
 import re
@@ -19,6 +21,7 @@ SAFE_KEY = re.compile(r"^[A-Za-z0-9_.:/-]{1,64}$")
 REMOTE_FS = r"""
 def browse(q):
     root=Path(q["root"]).resolve()
+    require(root==Path(q["root"]),"PATH_ESCAPE")
     target=(root/q["rel"]).resolve() if q.get("rel") else root
     require(target==root or root in target.parents,"PATH_ESCAPE")
     if q["op"]=="browse":
@@ -161,7 +164,7 @@ def storage(db, q):
         name,
         "Available",
         dict(
-            storage_kind=kind, resource_id=rid, path=path_str, capabilities="read/write"
+            storage_kind=kind, resource_id=rid, path=path_str, capabilities="Not tested"
         ),
     )
 
@@ -169,6 +172,7 @@ def storage(db, q):
 def test_storage(db, q):
     sid = required(q, "id")
     st = get(db, "storage", sid, None)
+    check(st["state"] != "Unregistered", "STORAGE_UNAVAILABLE")
     if st["storage_kind"] == "local":
         p = Path(st["path"])
         check(p.is_dir() and not p.is_symlink(), "MISSING")
@@ -203,12 +207,32 @@ def unregister_storage(db, q):
     return change(db, st, q, "unregister", "Unregistered")
 
 
-def _pid_alive(pid):
+def _process_identity(pid):
+    if not isinstance(pid, int) or pid <= 1:
+        return None
+    root = Path("/proc") / str(pid)
     try:
-        os.kill(int(pid), 0)
-        return True
-    except (OSError, ValueError, TypeError):
-        return False
+        if root.stat().st_uid != os.getuid() or (root / "exe").resolve().name != "ssh":
+            return None
+        started = (root / "stat").read_text().rsplit(")", 1)[-1].split()[19]
+        boot = Path("/proc/sys/kernel/random/boot_id").read_bytes()
+        return hashlib.sha256(
+            boot + started.encode() + (root / "cmdline").read_bytes()
+        ).hexdigest()
+    except (OSError, IndexError):
+        return None
+
+
+def _stop_owned(t):
+    check(
+        t.get("owner")
+        and hasattr(os, "pidfd_open")
+        and hasattr(signal, "pidfd_send_signal"),
+        "OWNERSHIP_UNKNOWN",
+    )
+    with os.fdopen(os.pidfd_open(t["pid"]), "rb", buffering=0) as handle:
+        check(_process_identity(t["pid"]) == t["owner"], "OWNERSHIP_UNKNOWN")
+        signal.pidfd_send_signal(handle.fileno(), signal.SIGTERM)
 
 
 def tunnel(db, q):
@@ -241,53 +265,92 @@ def tunnel(db, q):
                 ),
             )
     t = get(db, "tunnel", required(q, "id"), None)
+    check(t["revision"] == q.get("base"), "REVISION_CONFLICT")
     if action == "status":
-        alive = bool(t.get("pid") and _pid_alive(t["pid"]))
-        state = "Active" if alive else "Stopped"
-        if state != t["state"]:
-            with db.tx():
-                return change(
-                    db, t, q, "status", state, pid=t["pid"] if alive else None
-                )
-        return t
+        state = "Stopped"
+        if t.get("pid") and Path("/proc", str(t["pid"])).exists():
+            state = (
+                "Process observed"
+                if t.get("owner") and t["owner"] == _process_identity(t["pid"])
+                else "Ownership unknown"
+            )
+        with db.tx():
+            return change(
+                db,
+                get(db, "tunnel", t["id"], None),
+                q,
+                "status",
+                state,
+                pid=None if state == "Stopped" else t["pid"],
+                observed_at=now(),
+            )
     check(q.get("confirm") is True, "APPROVAL_REQUIRED")
     if action == "start":
-        check(not (t.get("pid") and _pid_alive(t["pid"])), "TUNNEL_ACTIVE")
+        check(not t.get("pid"), "TUNNEL_ACTIVE")
+        check(
+            t["mode"] == "local"
+            and hasattr(os, "pidfd_open")
+            and hasattr(signal, "pidfd_send_signal"),
+            "UNSUPPORTED_TUNNEL",
+        )
         _, ep = resources.active(db, t["resource_id"])
-        flag = "-L" if t["mode"] == "local" else "-R"
+        resources.call(db, t["resource_id"], "identity")
         spec = (
             f"{t['bind_addr']}:{t['local_port']}:{t['remote_host']}:{t['remote_port']}"
         )
         key = ep.get("credential_ref")
         argv = [
-            *transport.base(),
+            "ssh",
+            "-oControlPath=none",
+            "-oClearAllForwardings=no",
+            *transport.base()[1:],
             "-N",
             "-oExitOnForwardFailure=yes",
-            flag,
+            "-L",
             spec,
             *(["-oIdentitiesOnly=yes", "-i", key] if key else []),
             *transport.destination(ep),
         ]
-        proc = subprocess.Popen(
-            argv,
-            stdin=subprocess.DEVNULL,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.PIPE,
-            start_new_session=True,
-        )
-        try:
-            _, err = proc.communicate(timeout=1.2)
-            raise Error(transport.classify(err, proc.returncode))
-        except subprocess.TimeoutExpired:
-            pass
         with db.tx():
-            return change(db, t, q, "start", "Active", pid=proc.pid, started_at=now())
+            t = get(db, "tunnel", t["id"], None)
+            check(t["revision"] == q["base"], "REVISION_CONFLICT")
+            with open(os.devnull, "wb") as dev:
+                proc = subprocess.Popen(
+                    argv,
+                    stdin=subprocess.DEVNULL,
+                    stdout=dev,
+                    stderr=dev,
+                    start_new_session=True,
+                )
+            try:
+                proc.wait(timeout=1.2)
+                raise Error("TUNNEL_START_FAILED")
+            except subprocess.TimeoutExpired:
+                owner = _process_identity(proc.pid)
+                if not owner:
+                    proc.terminate()
+                    raise Error("OWNERSHIP_UNKNOWN")
+            try:
+                return change(
+                    db,
+                    t,
+                    q,
+                    "start",
+                    "Process observed",
+                    owner=owner,
+                    pid=proc.pid,
+                    started_at=now(),
+                )
+            except BaseException:
+                proc.terminate()
+                raise
     if action == "stop":
-        pid = t.get("pid")
-        if pid and _pid_alive(pid):
-            os.kill(int(pid), 15)
         with db.tx():
-            return change(db, t, q, "stop", "Stopped", pid=None, ended_at=now())
+            t = get(db, "tunnel", t["id"], None)
+            check(t["revision"] == q["base"], "REVISION_CONFLICT")
+            if t.get("pid"):
+                _stop_owned(t)
+            return change(db, t, q, "stop", "Stop requested", ended_at=now())
     check(False, "UNKNOWN_ACTION")
 
 
@@ -616,7 +679,9 @@ def execution_logs(db, q):
         if lp:
             p = Path(lp).expanduser()
             if p.is_file() and not p.is_symlink():
-                raw = p.read_bytes()[-32768:]
+                with p.open("rb") as f:
+                    f.seek(max(0, p.stat().st_size - 32768))
+                    raw = f.read(32768)
                 lines = raw.decode(errors="replace").splitlines()[-tail:]
                 return dict(
                     lines=lines, truncated=p.stat().st_size > 32768, source="local_file"
@@ -630,6 +695,13 @@ def experiment(db, pid, q):
         exp = get(db, "experiment", required(q, "id"), pid)
         return change(db, exp, q, "archive", "Archived")
     name = required(q, "name")
+    for key, kind in (
+        ("task_id", "task"),
+        ("hypothesis_ref", "knowledge"),
+        ("baseline_id", "experiment"),
+    ):
+        if q.get(key):
+            get(db, kind, q[key], pid)
     return save(
         db,
         "experiment",
@@ -648,9 +720,18 @@ def experiment(db, pid, q):
 
 def register_run(db, pid, q):
     exact(db, pid)
+    if q.get("environment_id"):
+        check(
+            get(db, "environment", q["environment_id"], pid)["state"] == "Active",
+            "ENVIRONMENT_UNAVAILABLE",
+        )
     eid = q.get("experiment_id") or None
     if eid:
-        if not db.rows("SELECT id FROM experiment WHERE id=?", eid):
+        if not db.rows(
+            "SELECT e.id FROM experiment e JOIN task t ON t.id=e.task_id WHERE e.id=? AND t.project_id=?",
+            eid,
+            pid,
+        ):
             get(db, "experiment", eid, pid)
     tid = q.get("task_id") or None
     if tid:
@@ -689,6 +770,12 @@ def _insert_metric(db, pid, rid, name, step, val, unit, split, source, ts):
 def ingest_metrics(db, pid, q):
     exact(db, pid)
     rid = required(q, "run_id")
+    if not db.rows(
+        "SELECT r.id FROM run r JOIN task t ON t.id=r.task_id WHERE r.id=? AND t.project_id=?",
+        rid,
+        pid,
+    ):
+        check(get(db, "execution", rid, pid)["exec_kind"] == "Compute", "INVALID_RUN")
     ts = now()
     count = 0
     if q.get("path"):
@@ -733,6 +820,12 @@ def ingest_metrics(db, pid, q):
 def run_metrics(db, pid, q):
     exact(db, pid)
     rid = required(q, "run_id")
+    if not db.rows(
+        "SELECT r.id FROM run r JOIN task t ON t.id=r.task_id WHERE r.id=? AND t.project_id=?",
+        rid,
+        pid,
+    ):
+        check(get(db, "execution", rid, pid)["exec_kind"] == "Compute", "INVALID_RUN")
     rows = db.rows(
         "SELECT name,step,value,unit,split,source,observed_at FROM metric WHERE project_id=? AND run_id=? ORDER BY name,step LIMIT 2000",
         pid,
@@ -744,12 +837,14 @@ def run_metrics(db, pid, q):
 def _authorized_root(db, pid, q):
     if q.get("environment_id"):
         env = get(db, "environment", q["environment_id"], pid)
+        check(env["state"] == "Active", "ENVIRONMENT_UNAVAILABLE")
         return env.get("resource_id"), env["workdir"]
     if q.get("storage_id"):
         st = get(db, "storage", q["storage_id"], None)
+        check(st["state"] != "Unregistered", "STORAGE_UNAVAILABLE")
         return st.get("resource_id"), st["path"]
     proj = get(db, "project", pid, pid)
-    check(proj.get("root"), "ROOT_NOT_CONFIGURED")
+    check(proj["state"] != "Unregistered" and proj.get("root"), "ROOT_NOT_CONFIGURED")
     return proj.get("resource_id"), proj["root"]
 
 
@@ -761,6 +856,7 @@ def browse_files(db, pid, q):
     if rid:
         return resources.call(db, rid, op, REMOTE_FS, root=root_str, rel=rel)
     root = Path(root_str).resolve()
+    check(root == Path(root_str), "PATH_ESCAPE")
     target = (root / rel).resolve() if rel else root
     check(target == root or root in target.parents, "PATH_ESCAPE")
     if op == "browse":
@@ -804,15 +900,28 @@ def git_diff(db, pid, q):
             root=root_str,
         )
     root = Path(root_str).resolve()
+    check(root == Path(root_str), "PATH_ESCAPE")
     if not (root / ".git").exists():
         return dict(git=False, status="Git not initialized", root=str(root))
     out = {}
     for key, argv in [
         ("status", ["git", "status", "--short"]),
         ("log", ["git", "log", "-n", "10", "--oneline"]),
-        ("diff", ["git", "diff"]),
+        ("diff", ["git", "diff", "--no-ext-diff", "--no-textconv"]),
     ]:
-        p = subprocess.run(argv, cwd=root, capture_output=True, timeout=6)
+        p = subprocess.run(
+            [
+                "git",
+                "-c",
+                "core.fsmonitor=false",
+                "-c",
+                "core.hooksPath=/dev/null",
+                *argv[1:],
+            ],
+            cwd=root,
+            capture_output=True,
+            timeout=6,
+        )
         raw = p.stdout[:65536]
         out[key] = raw.decode(errors="replace")
         if key == "diff":
@@ -826,6 +935,7 @@ def terminal_target(db, pid, q):
     workdir = None
     if env_id:
         env = get(db, "environment", env_id, pid)
+        check(env["state"] == "Active", "ENVIRONMENT_UNAVAILABLE")
         rid = env.get("resource_id")
         workdir = env["workdir"]
     elif pid and not rid:
@@ -844,7 +954,8 @@ def terminal_target(db, pid, q):
             argv=[shell_bin, "-i"],
         )
     r, ep = resources.active(db, rid)
-    base_cmd = [x for x in transport.base() if x not in ("-T", "-oBatchMode=yes")]
+    resources.call(db, rid, "identity")
+    base_cmd = [x for x in transport.base() if x != "-T"]
     key = ep.get("credential_ref")
     identity = ["-oIdentitiesOnly=yes", "-i", key] if key else []
     wd = workdir or "~"

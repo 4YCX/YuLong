@@ -248,3 +248,31 @@ def test_edit_manual_handoff(qt, tmp_path):
     idle(w)
     assert len(w.data["sessions"]) == 2 and w.data["packages"][0]["state"] == "Prepared"
     w.close()
+
+
+def test_asset_register_and_migration_bridge(qt, tmp_path):
+    from yulong.product import command
+
+    db = DB(tmp_path)
+    db.project("Other")
+    folder = tmp_path / "workspace"
+    folder.mkdir()
+    (folder / "review.md").write_text("result")
+    pid = command(db, "project", name="Main", root=str(folder), index_only=True)["id"]
+    w = Desktop(tmp_path)
+    w.show()
+    idle(w)
+    w.go("Assets", pid)
+    compose(w, "Register Asset", dict(rel="review.md", asset_type="Reports"))
+    assert w.data["assets"][0]["size_bytes"] == 6
+    w.go("Assets", pid, "Reports")
+    assert w.table.rowCount() == 1
+    w.go("Assets", pid, "Code")
+    assert w.table.rowCount() == 0
+    w.go("Environments", pid)
+    w.run_action("Migrate")
+    child = w.children_windows[-1]
+    idle(child)
+    assert child.project.currentData() == pid and child.view.currentIndex() == 4
+    child.close()
+    w.close()

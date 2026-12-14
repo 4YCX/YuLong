@@ -36,7 +36,7 @@ def profile(q):
             p = subprocess.run(
                 [
                     "nvidia-smi",
-                    "--query-gpu=name,memory.total,driver_version",
+                    "--query-gpu=name,memory.total,driver_version,utilization.gpu,memory.used,temperature.gpu",
                     "--format=csv,noheader",
                 ],
                 capture_output=True,
@@ -78,7 +78,19 @@ def profile(q):
         },
         pid1=read("/proc/1/comm"),
         docker_hint=Path("/.dockerenv").exists(),
-        gpu=gpu,
+        gpu=dict(
+            gpu,
+            source="nvidia-smi",
+            fields=[
+                "model",
+                "memory_total",
+                "driver",
+                "utilization",
+                "memory_used",
+                "temperature",
+            ],
+            observed_at=__import__("time").time(),
+        ),
         network={"ssh_inbound": True, "peer": "unknown"},
         test_write="unknown",
         exit=0,

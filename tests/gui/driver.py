@@ -45,6 +45,8 @@ class Driver:
         self.observed_job = None
 
         def heartbeat():
+            if not hasattr(self, "w"):
+                return
             t = time.monotonic()
             if self.observed_job is not None and self.observed_job in self.w.pending:
                 self.worker_intervals.append(t - self.beats[-1])
@@ -53,7 +55,23 @@ class Driver:
 
         self.timer.timeout.connect(heartbeat)
         self.timer.start()
-        self.w = Window(root)
+        self.shell = None
+        import os
+
+        if os.getenv("YL_DESKTOP4") == "1":
+            from yulong.gui.shell import Desktop
+
+            self.shell = win = Desktop(root)
+            win.show()
+            wait_for(lambda: not win.pending)
+            assert win.ready and len(win.data["projects"]) == 1
+            pid = win.data["projects"][0]["id"]
+            win.go("Work", pid)
+            QTest.qWait(50)
+            self.click(win, "Workflows")
+            self.w = win.children_windows[-1]
+        else:
+            self.w = Window(root)
         self.w.show()
         self.idle()
         self.startup = time.monotonic() - self.t
@@ -192,3 +210,5 @@ class Driver:
         self.timer.stop()
         self.w.close()
         wait_for(lambda: not self.w.isVisible())
+        if self.shell:
+            self.shell.close()

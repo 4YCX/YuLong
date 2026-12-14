@@ -2,6 +2,7 @@
 
 import time
 import json
+import os
 from unittest.mock import patch
 from yulong import artifacts, resources
 from yulong.core import Error, check
@@ -60,15 +61,39 @@ def run(db, info, known):
     a = artifacts.register(db, "demo", "a", info["dirs"]["a"] + "/" + name, full=True)
     auth = peer.authorize(db, session, "a", "b", known)
     try:
-        plan = engine.plan(
-            db,
-            a["id"],
-            "a",
-            "b",
-            info["dirs"]["b"] + "/" + name,
-            "direct",
-            config=auth["config"],
-        )
+        desktop = os.getenv("YL_DESKTOP4") == "1"
+        if desktop:
+            from yulong.product import command
+
+            pid = db.get("project", "demo")["id"]
+            env = command(
+                db,
+                "environment",
+                project_id=pid,
+                resource_id=db.get("resource", "b")["id"],
+                name="Receiver",
+                workdir=info["dirs"]["b"],
+            )
+            plan = command(
+                db,
+                "plan_transfer",
+                project_id=pid,
+                location_id=a["locations"][0]["id"],
+                target_environment_id=env["id"],
+                rel=name,
+                config=auth["config"],
+                confirm=True,
+            )
+        else:
+            plan = engine.plan(
+                db,
+                a["id"],
+                "a",
+                "b",
+                info["dirs"]["b"] + "/" + name,
+                "direct",
+                config=auth["config"],
+            )
         tid = plan["id"]
         start = time.monotonic()
         r = interrupted(db, tid)
@@ -85,8 +110,21 @@ def run(db, info, known):
         else:
             raise Error("CORRUPTION_NOT_DETECTED")
         flip()
-        engine.run(db, tid, "reconcile")
-        t = engine.run(db, tid, "resume")
+        if desktop:
+            for action in ("reconcile", "resume"):
+                current = command(db, "review_transfer", project_id=pid, id=tid)
+                t = command(
+                    db,
+                    "run_transfer",
+                    project_id=pid,
+                    id=tid,
+                    digest=current["digest"],
+                    action=action,
+                    confirm=True,
+                )
+        else:
+            engine.run(db, tid, "reconcile")
+            t = engine.run(db, tid, "resume")
         check(
             t["verified_prefix_bytes"] == 16777216
             and t["bytes_sent_this_attempt"] == 50331648

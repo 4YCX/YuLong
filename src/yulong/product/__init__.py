@@ -4,7 +4,7 @@ import json
 from yulong.core import Error, check, dump, now, uid
 from yulong.reporting.projection import read
 from .store import required, clean, digest, get, exact
-from . import projects, memory, view, infra, services
+from . import projects, memory, view, infra, services, assets
 
 READ_OPS = {
     "view",
@@ -20,6 +20,8 @@ READ_OPS = {
     "terminal_target",
     "adapters",
     "preview_handoff",
+    "preview_asset",
+    "review_transfer",
 }
 
 
@@ -37,6 +39,10 @@ def query(db, q):
         return infra.terminal_target(db, q.get("project_id"), q)
     pid = q["project_id"]
     exact(db, pid)
+    if op == "preview_asset":
+        return assets.preview(db, pid, q)
+    if op == "review_transfer":
+        return assets.review(db, pid, q["id"])
     if op == "search":
         return memory.search(db, pid, q)
     if op == "compile":
@@ -97,6 +103,14 @@ def mutate(db, q):
         return services.unregister_service(db, q)
     if pid or op not in ("project", "attention", "execution"):
         exact(db, pid)
+    if op == "index_asset":
+        return assets.index(db, pid, q)
+    if op == "verify_asset":
+        return assets.verify(db, pid, q)
+    if op == "plan_transfer":
+        return assets.plan(db, pid, q)
+    if op == "run_transfer":
+        return assets.transfer(db, pid, q)
     if op == "bind_ai":
         return services.bind_ai(db, pid, q)
     if op == "confirm_delivery":
@@ -136,7 +150,13 @@ def execute_request(db, q):
         op = required(q, "op")
         clean(dump(q), 262144)
         if op in READ_OPS:
-            if op in ("browse", "preview_file", "git_diff", "run_logs"):
+            if op in (
+                "browse",
+                "preview_file",
+                "git_diff",
+                "run_logs",
+                "terminal_target",
+            ):
                 return query(db, q)
             return read(db, query, q)
         key = required(q, "request_id")
@@ -155,6 +175,10 @@ def execute_request(db, q):
             "environment",
             "readiness",
             "cancel_execution",
+            "index_asset",
+            "verify_asset",
+            "plan_transfer",
+            "run_transfer",
         ):
             external = True
         if external:
@@ -198,6 +222,8 @@ def execute_request(db, q):
                 "INSERT INTO receipt VALUES(?,?,?,?)", (key, sha, dump(r), now())
             )
             return r
+    except OSError as exc:
+        raise Error("IO_UNAVAILABLE") from exc
     except (KeyError, TypeError, ValueError, AttributeError, OverflowError) as exc:
         raise Error("INVALID_INPUT") from exc
 

@@ -13,7 +13,17 @@ class Pages:
             x
             for x in self.data.get("executions", [])
             if x.get("state", "").lower()
-            not in ("succeeded", "completed", "failed", "cancelled", "canceled", "done")
+            not in (
+                "succeeded",
+                "completed",
+                "failed",
+                "cancelled",
+                "canceled",
+                "done",
+                "opened",
+                "planned",
+                "unknown",
+            )
         ]
 
     def resources_count(self):
@@ -632,6 +642,36 @@ class Pages:
         rows = self.owned(key)
         if key == "projects" and self.tab != "All":
             rows = [x for x in rows if x.get("state", "Active") == self.tab]
+        if key == "assets":
+            from yulong.product.assets import TYPES
+
+            rows = [
+                dict(
+                    a,
+                    location_count=len(a.get("locations", [])),
+                    category=next(
+                        (
+                            cat
+                            for cat in TYPES
+                            if a["asset_type"].lower().rstrip("s")
+                            == cat.lower().rstrip("s")
+                        ),
+                        "Other",
+                    ),
+                )
+                for a in rows
+            ]
+            if self.tab != "All":
+                rows = [a for a in rows if a["category"] == self.tab]
+            return rows, [
+                "name",
+                "category",
+                "state",
+                "location_count",
+                "size_bytes",
+                "sha256",
+                "updated_at",
+            ]
         if key == "knowledge":
             from yulong.product.memory import CATEGORIES
             from .design import PAGES

@@ -214,6 +214,10 @@ def desktop(root, part):
             d.action("taskExport", True, preview)
             check(w.events, "NO_ACTIVITY")
             stats.update(execution=w.fid, done_s=time.monotonic() - t)
+            if d.shell:
+                from review_run import review
+
+                stats["review"] = review(d.shell, root)
     finally:
         stats.update(d.stats())
         (root / (part + ".json")).write_text(dump(stats))

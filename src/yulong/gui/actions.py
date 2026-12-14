@@ -34,6 +34,22 @@ class Actions(Work):
 
     def extra_actions(self, x):
         k = x.get("kind")
+        if k == "asset":
+            return (
+                ["Verify locations", "Preview asset", "Add location", "History"]
+                if x.get("revision")
+                else ["Verify locations", "Transfer"]
+            )
+        if k == "execution" and x.get("source") == "transfer":
+            return (
+                ["Start transfer"]
+                if x["state"] == "planned"
+                else (
+                    ["Reconcile transfer", "Resume transfer", "Retry transfer"]
+                    if x["state"] in ("running", "interrupted", "failed", "verifying")
+                    else []
+                )
+            )
         if k == "resource":
             return ["Probe", "Set slots", "Open Terminal", "New Tunnel", "Release"]
         if k == "storage":
@@ -55,6 +71,8 @@ class Actions(Work):
                 out.append("Bind project")
             if x.get("exec_kind") == "Compute":
                 out.extend(["Add Metric", "Import Metrics"])
+                if x.get("project_id"):
+                    out.append("Record finding")
             return out
         if k == "experiment":
             return ["Register Run", "Archive"]
@@ -75,6 +93,16 @@ class Actions(Work):
         pid = x.get("project_id") or self.pid
         oid = x.get("id")
         base = x.get("revision", 0)
+        if name in (
+            "Register Asset",
+            "Add location",
+            "Verify locations",
+            "Preview asset",
+            "Transfer",
+        ) or name.endswith(" transfer"):
+            from .assets import action
+
+            return action(self, name, x)
         if name == "Connect Server":
             profiles = self.data.get("ssh_profiles") or []
             fields = [
@@ -221,8 +249,26 @@ class Actions(Work):
                     lambda _: self.go("Experiments", pid, "Runs"),
                 )
             return
-        if name in ("Workflows", "Managed runs", "Checkpoints"):
-            return self.open_legacy_console()
+        if name in ("Workflows", "Managed runs", "Checkpoints", "Migrate"):
+            return self.open_legacy_console(
+                {"Workflows": 1, "Managed runs": 2}.get(name, 4)
+            )
+        if name == "Record finding":
+            return self.work_action(
+                "New Note",
+                dict(
+                    project_id=pid,
+                    name=x["name"] + " · result",
+                    category="Finding",
+                    source="run",
+                    refs=[dict(id=oid)],
+                    evidence=oid,
+                    body="Observed state · "
+                    + x["state"]
+                    + "\nProgress · "
+                    + str(x.get("progress") or "Unknown"),
+                ),
+            )
         if name == "Probe":
             return self.api("probe_resource", dict(id=oid))
         if name == "Set slots":
@@ -233,7 +279,7 @@ class Actions(Work):
                 {"slots": str(x.get("capacity", 1))},
             )
             if q:
-                return self.api("resource_slots", dict(id=oid, slots=int(q["slots"])))
+                return self.api("resource_slots", dict(id=oid, slots=q["slots"]))
             return
         if name == "Release":
             if confirm(
@@ -259,13 +305,13 @@ class Actions(Work):
                 name,
                 [
                     ("name", "Tunnel name *"),
-                    ("mode", "Mode", ["local", "reverse"]),
+                    ("mode", "Mode", ["local"]),
                     ("local_port", "Local port (1024-65535) *"),
                     ("remote_host", "Remote host"),
                     ("remote_port", "Remote port *"),
                 ],
                 {"mode": "local", "remote_host": "127.0.0.1"},
-                "Binds 127.0.0.1 only. Does not alter system proxy.",
+                "Local forwarding only. Reverse forwarding is unsupported. Process status does not verify the destination.",
             )
             if q:
                 return self.api(
@@ -728,12 +774,13 @@ class Actions(Work):
         if r.get("error"):
             self.error(r["error"] + " · See Activity for this launch attempt.")
 
-    def open_legacy_console(self):
+    def open_legacy_console(self, page=1):
         from .console import Window
 
         win = Window(self.root, self.pid)
         self.children_windows.append(win)
         win.show()
+        win.nav.setCurrentRow(page)
 
     def open_terminal(self, kw=None):
         def ready(info):
