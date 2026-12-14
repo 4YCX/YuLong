@@ -78,3 +78,5 @@ S0 继 88bfcf8。基线与远端一致，Ubuntu 24.04.5 Wayland/XWayland 2160×1
 ## Phase 04 · codex/phase04 · 0.0.4
 
 - S0 · 继承 2721605，与远端一致。设计哈希匹配，基线 baseline.xml 66/66、baseline-ui.xml Wayland 4/4，ruff 通过。用户已授权复核上一轮两台测试机，本期另验实例。下一步为 12 页 Shell。
+
+- S1 · SH01–06、H01–05 顺序、双向导航、独立布局与命令面板。修复 Knowledge 分类元组索引和显示等待后，Wayland S1.xml 2/2，两个尺寸和两套主题共 48 张窗口截图。此时仅接入原项目查询，后续替换页面操作。

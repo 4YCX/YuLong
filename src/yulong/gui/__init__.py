@@ -6,7 +6,7 @@ from yulong.core import Error
 
 def launch(root):
     try:
-        from .console import Window, W
+        from .shell import Desktop as Window, W
     except ImportError:
         raise Error(
             "GUI_UNAVAILABLE",
