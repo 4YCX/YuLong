@@ -33,7 +33,7 @@
   "github_sync": {
     "repository": "4YCX/YuLong",
     "checked_on": "2026-12-14",
-    "method": "git ls-remote --heads",
+    "method": "git ls-remote --heads + git fetch --no-tags",
     "main": "88bfcf89dcf5ebb1fd9276417c3c80f4ac870f5a",
     "phase03": "c9ef8ccf84a5070866da0ff57968f7ecb3a48eef",
     "phase03_tree": "2443a5d549d7a17d72f1d5e7f8fdb2de1ed2d00f",
@@ -41,11 +41,14 @@
     "phase03_only_commits": 7,
     "main_only_commits": 0,
     "phase03_merged": false,
-    "closeout_remote_tip": null,
-    "pushed": false,
+    "closeout_remote_tip": "7d6b8bca986c900daa493d0793dc0df94c4ecc33",
+    "pushed": true,
     "merged": false,
     "pull_request_created": false,
-    "write_authorized": false
+    "write_authorized": true,
+    "closeout_tree": "f2b23304fb5d2df12162bab8658a1fe5c6ac6eca",
+    "snapshot": "Verified delivery before the sync record. For the live tip use git ls-remote --heads origin phase03-closeout.",
+    "authorization_scope": "Push phase03-closeout only"
   },
   "technical_acceptance": "PASS",
   "user_experience_signoff": "NOT_RUN",
@@ -116,10 +119,10 @@
     "无 segment_target、常驻调度、relay 偏移续传。旧版 direct 偏移续传未在本轮做大文件实机重测。",
     "最后正常关闭的窗口保存选择。复杂 JSON、可信认证与互访准备仍需终端辅助。",
     "未测真人效率或首次认证耗时。历史验证记录不能替代清理后缺失的实体。",
-    "没有推送、创建 PR 或合并。"
+    "收束分支已推送，未创建 PR 或合并。"
   ],
   "next_actions": [
-    "复核交接 SHA 和 Git 差异。新远端写操作须先取得授权，再复核远端与敏感内容并走普通分支及草稿 PR。",
+    "如需创建 PR 或合并，先取得对应授权，复核远端提交、差异和敏感信息。",
     "安排自愿的真人六页体验。产品级第二 Agent 接力待单独授权。",
     "Phase 04 以稳定 ID、事件、观测时间、版本化计划、ProjectView 和分级 handoff 为入口，单独评审记忆设计。"
   ],
