@@ -205,3 +205,46 @@ def test_s3_pty_env_metrics_and_workflow_bridge(qt, tmp_path):
     win.close()
     sess.terminate()
     w.close()
+
+
+def test_edit_manual_handoff(qt, tmp_path):
+    w = Desktop(tmp_path)
+    w.show()
+    idle(w)
+    compose(w, "New Project", dict(name="Continuity"))
+    compose(w, "New Session", dict(name="Source"))
+    old = w.selection
+    seen = []
+
+    def step():
+        dialog = W.QApplication.activeModalWidget()
+        if not dialog:
+            C.QTimer.singleShot(20, step)
+            return
+        if dialog.objectName() == "composer":
+            dialog.findChild(W.QLineEdit, "objective").setText(
+                "Compare baselines" if not seen else "Review revised results"
+            )
+            dialog.findChild(W.QPushButton, "submit").click()
+        elif dialog.objectName() == "handoff_preview":
+            seen.append(dialog.findChild(W.QPlainTextEdit).toPlainText())
+            if root := os.getenv("YL_CAPTURE"):
+                dialog.grab().save(str(Path(root) / "Handoff.png"))
+            dialog.findChild(
+                W.QPushButton, "Edit" if len(seen) == 1 else "Prepare package"
+            ).click()
+        if len(seen) < 2:
+            C.QTimer.singleShot(30, step)
+
+    C.QTimer.singleShot(60, step)
+    w.run_action("Handoff", old)
+    for _ in range(200):
+        QTest.qWait(20)
+        if len(seen) == 2 and not w.pending:
+            break
+        if w.alert.isVisible():
+            break
+    assert len(seen) == 2 and "Review revised results" in seen[-1], w.alert.text()
+    idle(w)
+    assert len(w.data["sessions"]) == 2 and w.data["packages"][0]["state"] == "Prepared"
+    w.close()

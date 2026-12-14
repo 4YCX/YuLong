@@ -148,6 +148,8 @@ class Work:
                 names += ["Confirm", "Reject", "Defer"]
             if x["state"] == "Confirmed":
                 names += ["Supersede"]
+        if k == "session" and x.get("handoff_ref"):
+            names.append("Review package")
         names += self.extra_actions(x)
         for n in names:
             put(layout, self.action(n, item=x))
@@ -186,7 +188,12 @@ class Work:
                     reason="user verified" if n == "Resolved" else "",
                 ),
             )
-        if n in ("Archive", "Restore", "Pin", "Unregister"):
+        if x.get("kind") == "project" and n in (
+            "Archive",
+            "Restore",
+            "Pin",
+            "Unregister",
+        ):
             if n == "Pin" or confirm(
                 self,
                 n,

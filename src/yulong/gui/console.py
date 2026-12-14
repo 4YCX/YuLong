@@ -55,7 +55,7 @@ def progress(r):
 
 
 class Window(Operations, W.QMainWindow):
-    def __init__(self, root):
+    def __init__(self, root, project=None):
         super().__init__()
         self.root = str(Path(root).absolute())
         self.restore_execution = None
@@ -135,7 +135,7 @@ class Window(Operations, W.QMainWindow):
         self.nav.setCurrentRow(0)
         self.project.currentIndexChanged.connect(self.changed)
         self.executions.currentIndexChanged.connect(lambda: self.changed(True))
-        self.projects()
+        self.projects(project)
 
     def act(self, text, key, fn, role="", always=False):
         def call():

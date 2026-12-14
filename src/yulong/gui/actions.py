@@ -1,5 +1,5 @@
 from .design import W, C, put, label, GLOBAL, PROJECT, PAGES
-from .forms import form, confirm
+from .forms import form, confirm, export
 from .terminal import PtySession, show_files_dialog, show_git_dialog
 from .work import Work
 
@@ -58,6 +58,17 @@ class Actions(Work):
             return out
         if k == "experiment":
             return ["Register Run", "Archive"]
+        if k == "service":
+            return [
+                "Probe service",
+                "Record usage",
+                "Capability Matrix",
+                "Unregister service",
+            ]
+        if k == "adapter":
+            return ["Add Service"]
+        if k == "ai_binding":
+            return ["Capability Matrix", "Probe service"]
         return []
 
     def other_action(self, name, x):
@@ -111,7 +122,9 @@ class Actions(Work):
             return
         if name in ("Attach Resource", "Bindings"):
             if name == "Bindings":
-                return self.go("Environments", self.pid, "Environments")
+                if self.tab == "AI Bindings":
+                    return self.run_action("Bind AI Service", x)
+                return self.go("Environments", self.pid, "AI Bindings")
             q = form(
                 self,
                 "Attach Resource",
@@ -356,16 +369,371 @@ class Actions(Work):
                     dict(action="archive", project_id=pid, id=oid, base=base),
                 )
             return
+        if name == "Add Service":
+            adapters = [
+                (f"{a['id']} · {a['provider']} ({a['state']})", a["id"])
+                for a in (self.data.get("adapters") or [])
+            ]
+            defaults = (
+                {
+                    "adapter_id": x["id"],
+                    "name": x["id"],
+                    "executable_path": x.get("executable_path") or "",
+                }
+                if x.get("kind") == "adapter"
+                else {"adapter_id": "l0-external"}
+            )
+            q = form(
+                self,
+                name,
+                [
+                    (
+                        "adapter_id",
+                        "Adapter *",
+                        adapters or [("l0-external", "l0-external")],
+                    ),
+                    ("name", "Service name *"),
+                    ("executable_path", "Executable path (optional)"),
+                    ("credential_ref", "Environment variable name only (optional)"),
+                    (
+                        "auth_state",
+                        "Auth status",
+                        ["Unknown", "UserManaged", "Authenticated", "Missing"],
+                    ),
+                ],
+                defaults,
+                "L0 external/CLI registration only. YuLong never reads third-party token files.",
+            )
+            if q:
+                return self.api(
+                    "register_service",
+                    q,
+                    lambda _: self.go("AI Services", tab="Configured"),
+                )
+            return
+        if name == "Probe service":
+            svc = (
+                self.find_item(x.get("service_id"))
+                if x.get("kind") == "ai_binding"
+                else x
+            )
+            if not svc:
+                return self.error("Service not found")
+            return self.api(
+                "probe_service",
+                dict(id=svc["id"], base=svc.get("revision", 0)),
+            )
+        if name == "Record usage":
+            q = form(
+                self,
+                name,
+                [("note", "Manual usage / quota note *")],
+                hint="Usage stays Unknown unless manually recorded or explicitly supported.",
+            )
+            if q:
+                return self.api("record_usage", dict(q, id=oid, base=base))
+            return
+        if name == "Unregister service":
+            if confirm(
+                self,
+                name,
+                f"Unregister {x.get('name', oid)}? Existing project sessions remain intact.",
+            ):
+                return self.api(
+                    "unregister_service", dict(id=oid, base=base, confirm=True)
+                )
+            return
+        if name == "Capability Matrix":
+            svc = (
+                self.find_item(x.get("service_id"))
+                if x.get("kind") == "ai_binding"
+                else x
+            )
+            return self.show_capabilities(svc or x)
+        if name == "Bind AI Service":
+            svcs = [
+                (f"{s['name']} · {s['adapter_id']}", s["id"])
+                for s in self.data.get("services", [])
+                if s.get("state") == "Active"
+            ]
+            if not svcs:
+                return self.error("Register an active AI Service first.")
+            q = form(
+                self,
+                name,
+                [
+                    ("service_id", "AI Service *", svcs),
+                    (
+                        "environment_id",
+                        "Environment (optional)",
+                        self.choices("environments", pid),
+                    ),
+                    ("mode", "Mode", ["External", "Manual"]),
+                    ("name", "Binding label (optional)"),
+                ],
+                {"mode": "External"},
+                "Bindings record explicit tool/environment associations without reading private sessions.",
+            )
+            if q:
+                return self.api(
+                    "bind_ai",
+                    dict(q, project_id=pid),
+                    lambda _: self.go("Environments", pid, "AI Bindings"),
+                )
+            return
+        if name == "Open External":
+            return self.open_external_flow(x, pid)
+        if name == "Review package":
+            pkg = self.find_item(x["handoff_ref"])
+            if not pkg or pkg["project_id"] != pid:
+                return self.error("Package unavailable")
+            export(self, "Handoff · " + pkg["state"], pkg["package"])
+            if pkg["state"] == "Prepared" and confirm(
+                self,
+                "Confirm delivery",
+                "I have manually delivered the reviewed package to its intended recipient. YuLong does not send it.",
+            ):
+                self.api(
+                    "confirm_delivery",
+                    dict(
+                        project_id=pid, id=pkg["id"], base=pkg["revision"], confirm=True
+                    ),
+                )
+            return
+        if name == "Handoff":
+            return self.handoff_flow(x, pid)
         self.error("Not implemented · " + name)
+
+    def show_capabilities(self, svc):
+        from yulong.product.services import CAPABILITIES
+
+        w = W.QDialog(self)
+        w.setWindowTitle(f"{self.trn('Capability Matrix')} · {svc.get('name', '')}")
+        w.resize(680, 420)
+        layout = W.QVBoxLayout(w)
+        caps = svc.get("capabilities") or {}
+        tbl = W.QTableWidget(len(CAPABILITIES), 5)
+        tbl.setObjectName("capability_matrix")
+        tbl.setHorizontalHeaderLabels(
+            ["Capability", "State", "Source", "Reason", "Checked"]
+        )
+        tbl.verticalHeader().hide()
+        tbl.horizontalHeader().setStretchLastSection(True)
+        for i, cap in enumerate(CAPABILITIES):
+            c = caps.get(cap) or {}
+            for j, val in enumerate(
+                [
+                    cap,
+                    c.get("state", "unknown"),
+                    c.get("source", "—"),
+                    c.get("reason", "—"),
+                    c.get("checked_at", "—"),
+                ]
+            ):
+                tbl.setItem(i, j, W.QTableWidgetItem(str(val)))
+        put(
+            layout,
+            label(
+                f"{svc.get('name', '')} ({svc.get('adapter_id', '')} · {svc.get('level', 'L0')})",
+                "bold",
+            ),
+            tbl,
+            self.btn("Close", w.accept),
+        )
+        w.exec()
+
+    def open_external_flow(self, x, pid):
+        if not pid:
+            return self.error("Open a project first.")
+        svcs = self.choices("services")
+        q = form(
+            self,
+            "Open External",
+            [
+                ("name", "Session name *"),
+                ("service_id", "AI Service (blank = Manual)", svcs),
+                (
+                    "environment_id",
+                    "Environment (optional)",
+                    self.choices("environments", pid),
+                ),
+                ("task_id", "Task (optional)", self.choices("tasks", pid)),
+                ("launch", "Launch local executable now", "check"),
+                ("notes", "Notes", "long"),
+            ],
+            dict(
+                name=(x.get("name") + " (External)")
+                if x.get("name")
+                else "External Session",
+                service_id=x.get("service_id") or "",
+                environment_id=x.get("environment_id") or "",
+                task_id=x.get("task_id") or "",
+                launch=False,
+            ),
+            "Checks explicit launch capability and asks permission before starting an external tool.",
+        )
+        if not q:
+            return
+        svc = self.find_item(q.get("service_id")) if q.get("service_id") else None
+        env = (
+            self.find_item(q.get("environment_id")) if q.get("environment_id") else None
+        )
+        cap = (
+            (svc.get("capabilities") or {})
+            .get("launch", {})
+            .get("state", "unsupported")
+            if svc
+            else "unsupported"
+        )
+        msg = (
+            f"Service: {svc['name'] if svc else 'Manual'}\n"
+            f"Executable: {svc.get('executable_path') if svc else '—'}\n"
+            f"Workdir: {env.get('workdir') if env else 'Local / Default'}\n"
+            f"Launch capability: {cap}\n"
+            "Credentials remain user-managed."
+        )
+        if not confirm(self, "Open External", msg):
+            return
+        return self.api(
+            "launch_session",
+            dict(q, project_id=pid, confirm=True),
+            lambda r: self.session_result(pid, r),
+        )
+
+    def handoff_flow(self, x, pid, edits=None):
+        if not pid:
+            return self.error("Open a project first.")
+        kind = x.get("kind")
+        defaults = dict(
+            name=("Handoff · " + x["name"]) if x.get("name") else "Handoff Package",
+            task_id=(x["id"] if kind == "task" else x.get("task_id") or ""),
+            target_service_id=x.get("service_id") or "",
+            target_environment_id=x.get("environment_id") or "",
+            delivery_mode="manual",
+            objective=x.get("name") or "",
+            refs=[x["id"]] if kind in ("knowledge", "task") else [],
+        )
+        src_sid = x["id"] if kind == "session" else ""
+        q = form(
+            self,
+            "Handoff",
+            [
+                ("name", "Handoff title *"),
+                ("task_id", "Task (optional)", self.choices("tasks", pid)),
+                (
+                    "target_service_id",
+                    "Target AI Service (blank = Manual)",
+                    self.choices("services"),
+                ),
+                (
+                    "target_environment_id",
+                    "Target Environment (optional)",
+                    self.choices("environments", pid),
+                ),
+                (
+                    "delivery_mode",
+                    "Delivery mode",
+                    [
+                        ("Manual handoff package", "manual"),
+                        ("Launch external session", "launch"),
+                    ],
+                ),
+                ("objective", "Objective *"),
+                ("acceptance", "Acceptance criteria", "long"),
+                ("completed", "Completed work", "long"),
+                ("pending", "Pending work", "long"),
+                ("next_actions", "Next actions", "long"),
+                ("code_refs", "Code / diff references", "long"),
+                ("risks", "Known risks / constraints", "long"),
+                ("refs", "Related objects", self.reference_choices(pid)),
+            ],
+            edits or defaults,
+            "Step 1 of 2: Preview compiled context & permission scope before delivery. Source session is preserved.",
+            confirm="Preview",
+        )
+        if not q:
+            return
+
+        def show_preview(res):
+            import json as _json
+
+            w = W.QDialog(self)
+            w.setObjectName("handoff_preview")
+            w.setWindowTitle(self.trn("Confirm Handoff"))
+            w.resize(680, 540)
+            layout = W.QVBoxLayout(w)
+            perm = res.get("permission") or {}
+            summary = (
+                f"Target service: {perm.get('target_service', 'Manual')}\n"
+                f"Environment: {perm.get('target_environment', '—')}\n"
+                f"Launch capability: {perm.get('launch_capability', 'unsupported')}\n"
+                f"Scope: {perm.get('scope', '')}\n"
+                f"Digest: {res['digest']} · {res['bytes']} bytes\n"
+                f"Executable: {perm.get('executable') or '—'}\n"
+                "No context is sent. Use Review package on the new session to export and record delivery."
+            )
+            box = W.QPlainTextEdit(
+                _json.dumps(res["package"], ensure_ascii=False, indent=2)
+            )
+            box.setReadOnly(True)
+            approved = {"ok": False}
+
+            def accept_delivery():
+                approved["ok"] = True
+                w.accept()
+
+            put(
+                layout,
+                self.title("Confirm Handoff"),
+                label(summary, "muted", True),
+                box,
+                self.row(
+                    None,
+                    self.btn("Cancel", w.reject),
+                    self.btn("Edit", lambda: w.done(2)),
+                    self.btn(
+                        "Prepare package"
+                        if q["delivery_mode"] == "manual"
+                        else "Prepare and open",
+                        accept_delivery,
+                        "primary",
+                    ),
+                ),
+            )
+            choice = w.exec()
+            if choice == 2:
+                return self.handoff_flow(x, pid, q)
+            if choice and approved["ok"]:
+                self.api(
+                    "deliver_handoff",
+                    dict(
+                        q,
+                        project_id=pid,
+                        source_session_id=src_sid,
+                        confirm=True,
+                        digest=res["digest"],
+                    ),
+                    lambda d: self.session_result(pid, d),
+                )
+
+        self.api(
+            "preview_handoff",
+            dict(q, project_id=pid, source_session_id=src_sid),
+            done=show_preview,
+            write=False,
+        )
+
+    def session_result(self, pid, r):
+        self.go("Work", pid, "Sessions", r["session"]["id"])
+        if r.get("error"):
+            self.error(r["error"] + " · See Activity for this launch attempt.")
 
     def open_legacy_console(self):
         from .console import Window
 
-        win = Window(self.root)
+        win = Window(self.root, self.pid)
         self.children_windows.append(win)
         win.show()
-        if self.pid:
-            win.projects(self.pid)
 
     def open_terminal(self, kw=None):
         def ready(info):

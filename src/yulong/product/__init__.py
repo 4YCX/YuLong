@@ -4,7 +4,7 @@ import json
 from yulong.core import Error, check, dump, now, uid
 from yulong.reporting.projection import read
 from .store import required, clean, digest, get, exact
-from . import projects, memory, view, infra
+from . import projects, memory, view, infra, services
 
 READ_OPS = {
     "view",
@@ -18,6 +18,8 @@ READ_OPS = {
     "run_metrics",
     "ssh_profiles",
     "terminal_target",
+    "adapters",
+    "preview_handoff",
 }
 
 
@@ -27,6 +29,8 @@ def query(db, q):
         return view.view(db, q)
     if op == "ssh_profiles":
         return infra.ssh_profiles()
+    if op == "adapters":
+        return services.available_adapters()
     if op == "run_logs":
         return infra.execution_logs(db, q)
     if op == "terminal_target":
@@ -37,6 +41,8 @@ def query(db, q):
         return memory.search(db, pid, q)
     if op == "compile":
         return memory.compile_context(db, pid, q)
+    if op == "preview_handoff":
+        return services.preview_handoff(db, pid, q)
     if op in ("browse", "preview_file"):
         return infra.browse_files(db, pid, q)
     if op == "git_diff":
@@ -81,8 +87,24 @@ def mutate(db, q):
         return infra.tunnel(db, q)
     if op == "cancel_execution":
         return infra.cancel_execution(db, q)
+    if op == "register_service":
+        return services.register_service(db, q)
+    if op == "probe_service":
+        return services.probe_service(db, q)
+    if op == "record_usage":
+        return services.record_usage(db, q)
+    if op == "unregister_service":
+        return services.unregister_service(db, q)
     if pid or op not in ("project", "attention", "execution"):
         exact(db, pid)
+    if op == "bind_ai":
+        return services.bind_ai(db, pid, q)
+    if op == "confirm_delivery":
+        return services.confirm_delivery(db, pid, q)
+    if op == "deliver_handoff":
+        return services.deliver_handoff(db, pid, q)
+    if op == "launch_session":
+        return services.launch_session(db, pid, q)
     if op == "note":
         return memory.note(db, pid, q)
     if op == "review":
@@ -118,7 +140,11 @@ def execute_request(db, q):
                 return query(db, q)
             return read(db, query, q)
         key = required(q, "request_id")
+        check(not key.startswith("intent-"), "INVALID_REQUEST_ID")
         sha = digest(q)
+        external = (op == "launch_session" and q.get("launch")) or (
+            op == "deliver_handoff" and q.get("delivery_mode") == "launch"
+        )
         if op in (
             "connect_server",
             "probe_resource",
@@ -130,10 +156,32 @@ def execute_request(db, q):
             "readiness",
             "cancel_execution",
         ):
-            rows = db.rows("SELECT * FROM receipt WHERE request_id=?", key)
-            if rows:
-                check(sha == rows[0]["digest"], "REQUEST_CONFLICT")
-                return json.loads(rows[0]["result"])
+            external = True
+        if external:
+            # Durable intent before any process or remote side effect. Interrupted calls
+            # must be reconciled explicitly, never silently repeated by the client.
+            with db.tx():
+                rows = db.rows("SELECT * FROM receipt WHERE request_id=?", key)
+                if rows:
+                    check(sha == rows[0]["digest"], "REQUEST_CONFLICT")
+                    return json.loads(rows[0]["result"])
+                intent = "intent-" + digest(key)
+                check(
+                    not db.rows("SELECT 1 FROM receipt WHERE request_id=?", intent),
+                    "RECONCILE_REQUIRED",
+                )
+                db.conn.execute(
+                    "INSERT INTO receipt VALUES(?,?,?,?)",
+                    (intent, sha, dump({"op": op}), now()),
+                )
+            if op in ("launch_session", "deliver_handoff"):
+                with db.tx():
+                    r = mutate(db, q)
+                    db.conn.execute(
+                        "INSERT INTO receipt VALUES(?,?,?,?)",
+                        (key, sha, dump(r), now()),
+                    )
+                return r
             r = mutate(db, q)
             with db.tx():
                 db.conn.execute(

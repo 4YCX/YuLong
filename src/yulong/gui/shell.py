@@ -512,6 +512,31 @@ class Desktop(Actions, Pages, W.QMainWindow):
 
     def inspect(self, item):
         self.selection = item
+        if item and item.get("kind") == "session" and hasattr(self, "session_view"):
+            svc = (
+                self.find_item(item.get("service_id"))
+                if item.get("service_id")
+                else None
+            )
+            env = (
+                self.find_item(item.get("environment_id"))
+                if item.get("environment_id")
+                else None
+            )
+            self.session_view.setPlainText(
+                "\n".join(
+                    [
+                        f"Session: {item.get('name')} ({item.get('id')})",
+                        f"Project: {self.project(item.get('project_id')).get('name', '—')}",
+                        f"Service: {svc['name'] if svc else 'Manual / Unbound'}",
+                        f"Environment: {env['workdir'] if env else 'Local / Unbound'}",
+                        f"Native ID: {item.get('native_id') or 'None'}",
+                        f"Source: {item.get('source', 'manual')} · State: {item.get('state')}",
+                        f"Handoff package: {item.get('handoff_ref') or 'None'}",
+                        f"Notes: {item.get('notes') or '—'}",
+                    ]
+                )
+            )
         if not self.pin:
             self.inspected = item
             self.fill_details(item)

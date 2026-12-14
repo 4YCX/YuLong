@@ -9,7 +9,7 @@ SECRET = re.compile(
     r"(?i)(?:\b(?:password|passwd|secret|token|api[_-]?key|authorization|密码|口令)\s*['\"]?\s*[:=：]\s*['\"]?\S+|bearer\s+\S+|-----BEGIN [\w ]*PRIVATE KEY|(?:gh[pousr]_|github_pat_|sk-)[a-z0-9_-]{12,}|://[^/\s]+@)"
 )
 PRIVATE = re.compile(
-    r"(?i)(?:\b(?:\d{1,3}\.){3}\d{1,3}\b|(?:^|\s)/(?:home|root|mnt|tmp|data|srv|opt)/\S*|[A-Z]:\\\S+|[\w.-]+@[\w.-]+)"
+    r"(?i)(?:\b(?:\d{1,3}\.){3}\d{1,3}\b|(?:^|[\s\"'=:])/(?:home|root|mnt|tmp|data|srv|opt)/\S*|[A-Z]:\\\S+|[\w.-]+@[\w.-]+)"
 )
 
 

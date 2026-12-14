@@ -258,6 +258,17 @@ class Pages:
         search.setPlaceholderText(self.trn("Search") + " …")
         search.setObjectName("filter")
         self.content.addWidget(self.row(search, *self.filters()))
+        if self.route == "Environments" and self.tab == "AI Bindings":
+            self.content.addWidget(
+                self.row(
+                    label(
+                        "Project AI bindings remain Explicit/Manual; no silent delegation or credential sharing.",
+                        "muted",
+                    ),
+                    None,
+                    self.action("Bind AI Service", True),
+                )
+            )
         self.table = W.QTableWidget()
         t = self.table
         t.setObjectName("records")
@@ -275,6 +286,9 @@ class Pages:
         t.horizontalHeader().setDefaultSectionSize(165)
         t.horizontalHeader().setStretchLastSection(True)
         t.setColumnWidth(0, 245)
+        if self.route == "AI Services" and self.tab == "Configured":
+            for i, size in enumerate((148, 135, 56, 96, 108, 108, 130)):
+                t.setColumnWidth(i, size)
         t.verticalHeader().setDefaultSectionSize(
             34 if self.prefs.get("density") == "Compact" else 40
         )
@@ -551,13 +565,52 @@ class Pages:
                 ]
                 return envs + rels, ["name", "state", "workdir", "updated_at"]
             if self.tab == "AI Bindings":
-                return self.data.get("services", []), ["name", "state", "updated_at"]
+                return self.owned("ai_bindings"), [
+                    "name",
+                    "service_name",
+                    "adapter_id",
+                    "mode",
+                    "state",
+                    "updated_at",
+                ]
             return self.owned("environments"), [
                 "name",
                 "workdir",
                 "readiness",
                 "default",
                 "state",
+                "updated_at",
+            ]
+        if self.route == "AI Services":
+            if self.tab == "Available adapters":
+                return self.data.get("adapters", []), [
+                    "name",
+                    "provider",
+                    "level",
+                    "executable_path",
+                    "version",
+                    "state",
+                    "updated_at",
+                ]
+            rows = [
+                dict(
+                    s,
+                    usage_label=(
+                        f"Manual · {(s.get('usage') or {}).get('note')}"
+                        if (s.get("usage") or {}).get("state") == "manual"
+                        and (s.get("usage") or {}).get("note")
+                        else "Unknown"
+                    ),
+                )
+                for s in self.data.get("services", [])
+            ]
+            return rows, [
+                "name",
+                "provider",
+                "level",
+                "health",
+                "auth_state",
+                "usage_label",
                 "updated_at",
             ]
         if self.route == "Experiments" and self.tab == "Runs":
@@ -572,7 +625,6 @@ class Pages:
         key = {
             "Work": self.tab.lower(),
             "Projects": "projects",
-            "AI Services": "services",
             "Experiments": "experiments",
             "Knowledge": "knowledge",
             "Assets": "assets",

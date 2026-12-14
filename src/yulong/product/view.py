@@ -214,6 +214,7 @@ def view(db, q):
         "asset",
         "storage",
         "tunnel",
+        "ai_binding",
         "package",
         "permission",
         "plan",
@@ -315,4 +316,7 @@ def view(db, q):
     if pid:
         for k in ("events", "drafts", "notifications", "attention", "projects"):
             d[k] = [r for r in d[k] if r.get("project_id") == pid]
+    from . import services
+
+    d["adapters"] = services.available_adapters()
     return d

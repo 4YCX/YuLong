@@ -242,7 +242,14 @@ Copy|复制
 Pop out|独立窗口
 External|外部终端
 Raw|原始值
-Smoothed|平滑值""".splitlines()
+Smoothed|平滑值
+Probe service|探测服务
+Record usage|记录用量
+Unregister service|解除服务
+Capability Matrix|能力矩阵
+Bind AI Service|绑定 AI 服务
+Open External|打开外部工具
+Confirm Handoff|确认交接""".splitlines()
     )
 )
 ICON = {
