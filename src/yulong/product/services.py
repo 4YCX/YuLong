@@ -284,6 +284,7 @@ def preview_handoff(db, pid, q):
     launch = svc.get("capabilities", {}).get("launch", {}).get("state", "unsupported")
     if mode == "launch":
         check(not env.get("resource_id"), "REMOTE_UNSUPPORTED")
+        check(env.get("readiness") != "blocked", "ENVIRONMENT_UNAVAILABLE")
         check(launch == "supported", "CAPABILITY_UNSUPPORTED")
     pkg.update(
         source_session_id=source,
@@ -374,6 +375,7 @@ def launch_session(db, pid, q, handoff=None):
     launch = q.get("launch") is True
     if launch:
         check(not env.get("resource_id"), "REMOTE_UNSUPPORTED")
+        check(env.get("readiness") != "blocked", "ENVIRONMENT_UNAVAILABLE")
         check(
             svc and svc["capabilities"]["launch"]["state"] == "supported",
             "CAPABILITY_UNSUPPORTED",

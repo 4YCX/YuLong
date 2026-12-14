@@ -28,7 +28,11 @@ class Desktop(Actions, Pages, W.QMainWindow):
         super().__init__()
         self.root = Path(root).absolute()
         self.setWindowTitle("玉龙   YuLong")
-        self.resize(1440, 900)
+        # Leave room for desktop panels and window decorations on scaled Wayland.
+        screen = self.screen().availableGeometry()
+        self.resize(
+            min(1440, screen.width() * 4 // 5), min(900, screen.height() * 4 // 5)
+        )
         self.setMinimumSize(780, 520)
         self.prefs = {}
         self.layouts = {}

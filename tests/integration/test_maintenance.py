@@ -42,3 +42,73 @@ def test_private_backup_and_recovery(tmp_path):
         restored["projects"][0]["id"] == p["id"]
         and restored["knowledge"][0]["body"] == "private research"
     )
+
+
+def test_review_filters_and_attention_scope(tmp_path):
+    db = DB(tmp_path)
+    pid = command(db, "project", name="Scope")["id"]
+    other = command(db, "project", name="Other")["id"]
+
+    def do(op, **kw):
+        return command(db, op, project_id=pid, **kw)
+
+    t = do("task", name="Record")
+    with pytest.raises(Error):
+        command(db, "execution", project_id=other, name="Attempt", task_id=t["id"])
+    with pytest.raises(Error):
+        command(db, "execution", name="Attempt", task_id=t["id"])
+    for i in range(4):
+        do(
+            "note",
+            name=f"Result {i}",
+            body="结论 and Evidence",
+            category="Finding",
+            source="review",
+        )
+    db.conn.close()
+    db = DB(tmp_path)
+    query = dict(
+        query="evidence",
+        state="Candidate",
+        source="review",
+        category="Finding",
+        limit=2,
+    )
+    first = do("search", **query)
+    assert len(first) == 2 and do("search", offset=2, **query) != first
+    assert not command(db, "search", project_id=other, **query)
+    with pytest.raises(Error, match="INVALID_PAGE"):
+        do("search", limit=101)
+    oid = do("view")["attention"][0]["id"]
+    assert command(db, "view")["attention"][0]["id"] == oid
+    with pytest.raises(Error):
+        do("attention", id=oid, action="Resolved")
+    assert do("view")["attention"][0]["id"] == oid
+    for action in ("Read", "Snoozed", "Open", "Dismissed"):
+        do("attention", id=oid, action=action)
+        state = next(r for r in do("view")["notifications"] if r["id"] == oid)
+        assert state["seen"] and state["state"] == (
+            "Open" if action == "Read" else action
+        )
+    assert oid not in [x["id"] for x in do("view")["attention"]]
+    for n in first:
+        do(
+            "review",
+            id=n["id"],
+            action="Confirm",
+            base=1,
+            confirm=True,
+            reason="Checked",
+        )
+    do(
+        "review",
+        id=first[1]["id"],
+        action="Supersede",
+        successor=first[0]["id"],
+        base=2,
+        confirm=True,
+        reason="New evidence",
+    )
+    assert do("compile", refs=[first[1]["id"]])["package"]["excluded"] == [
+        [first[1]["id"], "Superseded"]
+    ]

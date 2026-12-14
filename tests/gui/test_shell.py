@@ -193,6 +193,10 @@ def test_s3_pty_env_metrics_and_workflow_bridge(qt, tmp_path):
 
     # Switching route/project keeps bound terminal untouched
     w.go("Experiments", pid, "Compare")
+    idle(w)
+    from yulong.gui.terminal import MetricChart
+
+    assert w.findChild(MetricChart).series[0]["points"] == [(1, 0.8), (2, 0.4)]
     assert w.term_tabs.count() == 1 and sess.title.startswith("S3Proj")
     w.go("Work", pid)
     w.run_action("Workflows")

@@ -21,6 +21,7 @@ READ_OPS = {
     "adapters",
     "preview_handoff",
     "diagnostics",
+    "compare_metrics",
     "preview_asset",
     "review_transfer",
 }
@@ -42,6 +43,8 @@ def query(db, q):
         return infra.terminal_target(db, q.get("project_id"), q)
     pid = q["project_id"]
     exact(db, pid)
+    if op == "compare_metrics":
+        return infra.compare_metrics(db, pid)
     if op == "preview_asset":
         return assets.preview(db, pid, q)
     if op == "review_transfer":

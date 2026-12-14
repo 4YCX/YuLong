@@ -31,6 +31,7 @@ CATEGORIES = [
 def note(db, pid, q):
     old = get(db, "knowledge", q["id"], pid) if q.get("id") else None
     name = required(q, "name")
+    check(q.get("category") in CATEGORIES, "INVALID_CATEGORY")
     body = clean(q.get("body", ""))
     check(body.strip(), "EMPTY_BODY")
     state = q.get("state", "Candidate")

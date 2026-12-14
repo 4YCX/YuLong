@@ -330,7 +330,10 @@ class MetricChart(W.QWidget):
                     for x, y in vals
                 ]
             )
-            p.drawPolyline(poly)
+            if len(poly) == 1:
+                p.drawEllipse(poly[0], 3, 3)
+            else:
+                p.drawPolyline(poly)
             p.drawText(r.left() + 8 + idx * 140, 14, f"● {s['label'][:20]}")
 
 

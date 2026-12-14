@@ -66,7 +66,12 @@ class Actions(Work):
                 "Detach",
             ]
         if k == "execution":
-            out = ["View Logs", "Cancel execution"]
+            out = ["View Logs"]
+            if x.get("source") == "managed" and x.get("state") in (
+                "running",
+                "starting",
+            ):
+                out.append("Cancel execution")
             if not x.get("project_id"):
                 out.append("Bind project")
             if x.get("exec_kind") == "Compute":

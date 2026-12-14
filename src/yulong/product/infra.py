@@ -574,6 +574,22 @@ def execution_record(db, pid, q):
     if pid:
         exact(db, pid)
     name = required(q, "name")
+    for key, kind in (
+        ("task_id", "task"),
+        ("session_id", "session"),
+        ("experiment_id", "experiment"),
+    ):
+        if q.get(key):
+            check(pid, "PROJECT_REQUIRED")
+            if kind == "experiment" and db.rows(
+                "SELECT e.id FROM experiment e JOIN task t ON t.id=e.task_id WHERE e.id=? AND t.project_id=?",
+                q[key],
+                pid,
+            ):
+                continue
+            get(db, kind, q[key], pid)
+    if q.get("resource_id"):
+        resources.active(db, q["resource_id"], False)
     exec_kind = q.get("exec_kind") or "Compute"
     check(exec_kind in ("Agent", "Compute", "Infrastructure"), "INVALID_EXECUTION")
     state = q.get("state") or "Running"
@@ -619,6 +635,13 @@ def bind_execution(db, pid, q):
     )
     ex = unpack(row)
     check(not ex["project_id"], "ALREADY_BOUND")
+    for key, kind in (
+        ("task_id", "task"),
+        ("experiment_id", "experiment"),
+        ("session_id", "session"),
+    ):
+        if ex.get(key):
+            get(db, kind, ex[key], pid)
     if q.get("task_id"):
         get(db, "task", q["task_id"], pid)
     old = ex["revision"]
@@ -816,6 +839,16 @@ def ingest_metrics(db, pid, q):
         count = 1
     db.event("run", rid, "metrics_ingested", project_id=pid, count=count)
     return dict(run_id=rid, count=count, observed_at=ts)
+
+
+def compare_metrics(db, pid):
+    rows = db.rows(
+        """SELECT run_id,name,step,value,unit,split,source,observed_at FROM
+        (SELECT * FROM metric WHERE project_id=? ORDER BY rowid DESC LIMIT 2001)
+        ORDER BY name,step""",
+        pid,
+    )
+    return dict(points=rows[:2000], truncated=len(rows) > 2000)
 
 
 def run_metrics(db, pid, q):

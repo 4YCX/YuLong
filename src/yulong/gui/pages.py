@@ -487,6 +487,8 @@ class Pages:
         tbl.horizontalHeader().setStretchLastSection(True)
         tbl.setMinimumHeight(160)
 
+        current = {"points": [], "truncated": False}
+
         def update_cmp():
             picked = [
                 lst.item(i).data(C.Qt.UserRole)
@@ -502,16 +504,18 @@ class Pages:
             rows = []
             units = set()
             splits = set()
-            all_metrics = self.data.get("metrics", [])
+            all_metrics = current["points"]
             for r in picked:
                 res = [m for m in all_metrics if m["run_id"] == r["id"]]
                 by_name = {}
                 for pt in res:
-                    by_name.setdefault(pt["name"], []).append(pt)
+                    by_name.setdefault(
+                        (pt["name"], pt["unit"], pt["split"]), []
+                    ).append(pt)
                 if not by_name:
                     rows.append((r["name"], "—", "", "—", "Metrics not configured"))
                     continue
-                for mname, pts in by_name.items():
+                for (mname, _, _), pts in by_name.items():
                     last = pts[-1]
                     u = last.get("unit") or ""
                     sp = last.get("split") or ""
@@ -534,7 +538,22 @@ class Pages:
                             f"{last.get('source', '—')} · {last.get('observed_at', '')}",
                         )
                     )
-            msgs = []
+            msgs = (
+                ["Partial series · display limited to 2,000 samples"]
+                if current["truncated"]
+                else []
+            )
+            configurations = {
+                e["id"]: e.get("config_summary") or e.get("config") or "Unknown"
+                for e in self.owned("experiments")
+            }
+            summaries = [
+                r["name"]
+                + " · "
+                + str(configurations.get(r.get("experiment_id"), "Unknown"))[:500]
+                for r in picked
+            ]
+            config.setPlainText("\n".join(summaries))
             if len({u for _, u in units}) > 1:
                 msgs.append("Unit mismatch across runs — do not rank directly")
             if len({sp for _, sp in splits}) > 1:
@@ -546,6 +565,9 @@ class Pages:
                 for j, val in enumerate(row):
                     tbl.setItem(i, j, W.QTableWidgetItem(str(val)))
 
+        config = W.QPlainTextEdit()
+        config.setReadOnly(True)
+        config.setMaximumHeight(110)
         lst.itemChanged.connect(lambda *_: update_cmp())
         smooth.toggled.connect(lambda *_: update_cmp())
         self.content.addWidget(
@@ -555,9 +577,17 @@ class Pages:
                 warn,
                 chart,
                 tbl,
+                label("Run configurations", "bold"),
+                config,
             )
         )
-        update_cmp()
+
+        def loaded(data):
+            current.update(data)
+            update_cmp()
+
+        warn.setText(self.trn("Loading …"))
+        self.api("compare_metrics", dict(project_id=self.pid), loaded, False)
 
     def settings_page(self):
         from .preferences import settings
