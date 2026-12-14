@@ -84,3 +84,16 @@ yulong workflow import --project "$PROJECT" --spec - --json < workflow.json
 ```
 
 通过可信的本机图形会话使用。stdin 仅接收有界 JSON。未安装 GUI 返回 GUI_UNAVAILABLE。
+
+## 0.0.4 桌面接口
+
+`desk --json` 从标准输入读单个请求。以新建私有状态目录为例
+
+```bash
+export YULONG_STATE_DIR="$(mktemp -d)"
+printf '%s\n' '{"op":"project","name":"Trial","request_id":"example-create"}' | yulong desk --json
+printf '%s\n' '{"op":"view"}' | yulong desk --json
+printf '%s\n' '{"op":"diagnostics"}' | yulong desk --json
+```
+
+写入使用唯一 request_id，改动现有记录带 base 修订。view、search、history、compile、preview_handoff、compare_metrics、preview_asset 和 diagnostics 是查询。选择项目时使用 project_id。查询默认 100 条，更多数据使用 limit 和 offset。外部请求中断后遇到 RECONCILE_REQUIRED 先核实是否已执行。交接预览返回 digest，提交时必须带相同的选择范围与摘要。操作名称和字段见 src/yulong/product/__init__.py、tests/integration/test_services.py。避免在交互命令历史中填写私有正文。

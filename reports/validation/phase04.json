@@ -1,0 +1,1172 @@
+{
+  "version": "0.0.4",
+  "date": "2026-12-14",
+  "branch": "codex/phase04",
+  "tested_commit": "cc7489618ba0cd7c83d5e71d9e6b0de69b704080",
+  "commits": {
+    "base": "2721605b528550bd06509786dbdfb920fed24f51",
+    "S0": "a71db0cf8fc9aea06c01bd703acad38e06357a11",
+    "S1": "6d013526aa0bee0908fafedb89e89bf44b0ded28",
+    "S2": "dd8289f768adfef51fbfe38f87f15428f95c73bf",
+    "S3": "3cccd4a350f4cd534ae317a3e1c56b542d7e4e9e",
+    "S4": "14b2c9e75386325af3c07b6aba4052613f0efe85",
+    "S5": "d92e9e9d63218649987cc255ccb09fbf883ca292",
+    "S6": "56bef22ed3da49381bc75d0a05e58574b0a79f88",
+    "S6.1": "5c036715ea49ac25e92abef2ebf882223b0dbe77",
+    "S6.2": "cc7489618ba0cd7c83d5e71d9e6b0de69b704080"
+  },
+  "remote_tested_commit": "5c036715ea49ac25e92abef2ebf882223b0dbe77",
+  "remote_wheel_sha256": "dbe8d2f06db94cbc4c57cdc4da7f2eb259cf2463cc6bf9dc0cc8add544d2f413",
+  "wheel_sha256": "08222be349204982abc50f36a691e90f110013bd4408c3c533ea6ca6f04c52c0",
+  "environment": "Ubuntu 24.04 · Python 3.12 · SQLite 3.45 · Qt 6.8.3 / Wayland · 独立临时库",
+  "suites": {
+    "baseline": {
+      "tests": 66,
+      "seconds": 31.108,
+      "junit_sha256": "030523c4bb2a0059ff8a0aa5dcd96667e61468fd4781e1a31608f8160fead97d"
+    },
+    "baseline-ui": {
+      "tests": 4,
+      "seconds": 6.641,
+      "junit_sha256": "4e1bd5726abe0340f0c9650451ff4bb70cc708ec7e7815eceb0c297b1c1f4977"
+    },
+    "cold-core": {
+      "tests": 82,
+      "seconds": 31.699,
+      "junit_sha256": "a49d762731a621e919b05a4eb98367244b843a64635c4f792cdd1380e5975c11"
+    },
+    "cold-gui": {
+      "tests": 82,
+      "seconds": 31.609,
+      "junit_sha256": "b6ae2f7eedc398765ae8436342edea38a363666e1407fc6cb27b38cd0c8d8091"
+    },
+    "cold-window": {
+      "tests": 12,
+      "seconds": 15.377,
+      "junit_sha256": "778a582c38a9dc16631d26eec3e4dff82c1c1842bd0d3e4f4f0b383d3a9e74c2"
+    },
+    "cold-offscreen": {
+      "tests": 12,
+      "seconds": 13.175,
+      "junit_sha256": "863816ef3387c34482321616b0c2d0b7bbde20836ec68c5a18a4756a15959712"
+    },
+    "cold-hidpi": {
+      "tests": 8,
+      "seconds": 7.885,
+      "junit_sha256": "0cc0d48e6430ed65eb76d01bac103605bcd72a2c52a07d142561e964e8613f56"
+    }
+  },
+  "acceptance": "PARTIAL",
+  "totals": {
+    "PASS": 26,
+    "NOT_RUN": 6
+  },
+  "tests": [
+    {
+      "id": "P4-T01",
+      "priority": "P0",
+      "status": "PASS",
+      "tested_commit": "cc7489618ba0cd7c83d5e71d9e6b0de69b704080",
+      "remote_tested_commit": null,
+      "environment": "Ubuntu 24.04 · Python 3.12 · SQLite 3.45 · Qt 6.8.3 / Wayland · 独立临时库",
+      "level": [
+        "本机",
+        "本机 worker 模拟 SSH",
+        "真实 GUI"
+      ],
+      "commands": [
+        "python -m pytest -q",
+        "python -m pip check && yulong init --json && yulong doctor --json",
+        "python -m pytest tests/gui -q -s"
+      ],
+      "expected": "基线及打包：实际 03.1 测试集合无退化；headless CLI 独立安装，GUI 可选；旧命令/JSON 兼容。",
+      "actual": "两套 wheel 环境依赖检查成功，原 66+4 测试名全保留。无 Qt 启动返回 GUI_UNAVAILABLE",
+      "evidence": [
+        "cold-core.xml, cold-gui.xml",
+        "build.log, noqt",
+        "cold-window.xml, cold-images/"
+      ],
+      "limitations": "Linux 单平台"
+    },
+    {
+      "id": "P4-T02",
+      "priority": "P0",
+      "status": "PASS",
+      "tested_commit": "cc7489618ba0cd7c83d5e71d9e6b0de69b704080",
+      "remote_tested_commit": null,
+      "environment": "Ubuntu 24.04 · Python 3.12 · SQLite 3.45 · Qt 6.8.3 / Wayland · 独立临时库",
+      "level": [
+        "本机",
+        "本机 worker 模拟 SSH"
+      ],
+      "commands": [
+        "python -m pytest -q",
+        "yulong --state-dir <isolated-v4> init --json (03.1 binary)"
+      ],
+      "expected": "schema 演进：旧库原 ID/历史/外键/状态与 WAL 一致备份，注错回滚、旧版拒新库、恢复文档，禁止生产库故障注入。",
+      "actual": "旧库实际升级，注错后事务回滚，WAL 备份一致，03.1 二进制拒绝 v4",
+      "evidence": [
+        "cold-core.xml, cold-gui.xml",
+        "old-attempt"
+      ],
+      "limitations": "只对隔离库注错"
+    },
+    {
+      "id": "P4-T03",
+      "priority": "P0",
+      "status": "PASS",
+      "tested_commit": "cc7489618ba0cd7c83d5e71d9e6b0de69b704080",
+      "remote_tested_commit": null,
+      "environment": "Ubuntu 24.04 · Python 3.12 · SQLite 3.45 · Qt 6.8.3 / Wayland · 独立临时库",
+      "level": [
+        "本机",
+        "本机 worker 模拟 SSH",
+        "真实 GUI"
+      ],
+      "commands": [
+        "python -m pytest -q",
+        "python -m pytest tests/gui -q -s"
+      ],
+      "expected": "SH01–06 + 12 routes，双向导航、Settings 全局、固定/最近项目、详情深链接 UUID/归属、失效回退。",
+      "actual": "12 路由、历史导航、按 UUID 恢复，迁移桥接命中所选项目",
+      "evidence": [
+        "cold-core.xml, cold-gui.xml",
+        "cold-window.xml, cold-images/"
+      ],
+      "limitations": "不提供外部 URI 协议"
+    },
+    {
+      "id": "P4-T04",
+      "priority": "P0",
+      "status": "PASS",
+      "tested_commit": "cc7489618ba0cd7c83d5e71d9e6b0de69b704080",
+      "remote_tested_commit": null,
+      "environment": "Ubuntu 24.04 · Python 3.12 · SQLite 3.45 · Qt 6.8.3 / Wayland · 独立临时库",
+      "level": [
+        "真实 GUI"
+      ],
+      "commands": [
+        "python -m pytest tests/gui -q -s",
+        "python examples/phase04_demo/walkthrough.py <fresh-private-dir>"
+      ],
+      "expected": "Home H01–H05 顺序、三快捷动作、Open vs Resume、关注/运行/资源正确跳转；初始真实空库无 demo 数据。",
+      "actual": "空库无自动示例，Home 顺序、开项目、创建和恢复经窗口验证",
+      "evidence": [
+        "cold-window.xml, cold-images/",
+        "walk/walkthrough.json, walk.mp4"
+      ],
+      "limitations": "运行跳转长列表未穷举"
+    },
+    {
+      "id": "P4-T05",
+      "priority": "P0",
+      "status": "NOT_RUN",
+      "tested_commit": "cc7489618ba0cd7c83d5e71d9e6b0de69b704080",
+      "remote_tested_commit": null,
+      "environment": "Ubuntu 24.04 · Python 3.12 · SQLite 3.45 · Qt 6.8.3 / Wayland · 独立临时库",
+      "level": [
+        "真实 GUI",
+        "模拟显示"
+      ],
+      "commands": [
+        "python -m pytest tests/gui -q -s",
+        "QT_SCALE_FACTOR=1.5 python -m pytest tests/gui/test_shell.py -q",
+        "QT_QPA_PLATFORM=offscreen python -m pytest tests/gui -q"
+      ],
+      "expected": "1440×900/1024×640、系统缩放与 1.5 文本缩放、面板范围、亮/暗、中英、键盘焦点与对比度；无不可恢复裁切。",
+      "actual": "两档尺寸亮暗共 48 张页面图，1.5 显示缩放 7 项通过，150% 字号中文设置重启通过",
+      "evidence": [
+        "cold-window.xml, cold-images/",
+        "cold-hidpi.xml",
+        "cold-offscreen.xml"
+      ],
+      "limitations": "全页面中英对照、焦点和对比度逐控件核验未完成"
+    },
+    {
+      "id": "P4-T06",
+      "priority": "P0",
+      "status": "PASS",
+      "tested_commit": "cc7489618ba0cd7c83d5e71d9e6b0de69b704080",
+      "remote_tested_commit": null,
+      "environment": "Ubuntu 24.04 · Python 3.12 · SQLite 3.45 · Qt 6.8.3 / Wayland · 独立临时库",
+      "level": [
+        "本机",
+        "本机 worker 模拟 SSH",
+        "真实 GUI"
+      ],
+      "commands": [
+        "python -m pytest -q",
+        "python -m pytest tests/gui -q -s"
+      ],
+      "expected": "Project 无 Git/PyTorch/GPU/AI/服务器即可 CRUD、归档恢复、搜索、固定；路径冲突/导入只索引/失败回滚；归档不停止 Run。",
+      "actual": "普通项目创建、索引、路径冲突拒绝、归档恢复和搜索通过",
+      "evidence": [
+        "cold-core.xml, cold-gui.xml",
+        "cold-window.xml, cold-images/"
+      ],
+      "limitations": "未做云仓库导入"
+    },
+    {
+      "id": "P4-T07",
+      "priority": "P0",
+      "status": "PASS",
+      "tested_commit": "cc7489618ba0cd7c83d5e71d9e6b0de69b704080",
+      "remote_tested_commit": "5c036715ea49ac25e92abef2ebf882223b0dbe77",
+      "environment": "Ubuntu 24.04 · Python 3.12 · SQLite 3.45 · Qt 6.8.3 / Wayland · 独立临时库",
+      "level": [
+        "本机",
+        "本机 worker 模拟 SSH",
+        "真实 GUI",
+        "双机实测"
+      ],
+      "commands": [
+        "python -m pytest -q",
+        "python -m pytest tests/gui -q -s",
+        "python tests/e2e/desktop_pty.py <inspected-state> <pins>"
+      ],
+      "expected": "多项目工作现场：路由/对象/布局/草稿恢复，重启及失效目标；切换不改变已有终端/Session/Run；旧回执不串项目。",
+      "actual": "重启恢复路由与选择，冲突和草稿隔离通过，真实 SSH 标签切页保持目标",
+      "evidence": [
+        "cold-core.xml, cold-gui.xml",
+        "cold-window.xml, cold-images/",
+        "cold-pty.log"
+      ],
+      "limitations": "不恢复终端进程"
+    },
+    {
+      "id": "P4-T08",
+      "priority": "P0",
+      "status": "PASS",
+      "tested_commit": "cc7489618ba0cd7c83d5e71d9e6b0de69b704080",
+      "remote_tested_commit": null,
+      "environment": "Ubuntu 24.04 · Python 3.12 · SQLite 3.45 · Qt 6.8.3 / Wayland · 独立临时库",
+      "level": [
+        "本机",
+        "本机 worker 模拟 SSH",
+        "真实 GUI"
+      ],
+      "commands": [
+        "python -m pytest -q",
+        "python -m pytest tests/gui -q -s"
+      ],
+      "expected": "任务创建、Board 状态转换、验收/Review/退回、TaskDone 与 RunSucceeded 分离，取消任务不隐式 kill。",
+      "actual": "手工任务与 Review、Done、证据候选和旧状态分离通过",
+      "evidence": [
+        "cold-core.xml, cold-gui.xml",
+        "cold-window.xml, cold-images/"
+      ],
+      "limitations": "拖拽全部状态组合未穷举"
+    },
+    {
+      "id": "P4-T09",
+      "priority": "P0",
+      "status": "PASS",
+      "tested_commit": "cc7489618ba0cd7c83d5e71d9e6b0de69b704080",
+      "remote_tested_commit": null,
+      "environment": "Ubuntu 24.04 · Python 3.12 · SQLite 3.45 · Qt 6.8.3 / Wayland · 独立临时库",
+      "level": [
+        "本机",
+        "本机 worker 模拟 SSH",
+        "真实 GUI"
+      ],
+      "commands": [
+        "python -m pytest -q",
+        "python -m pytest tests/gui -q -s",
+        "python examples/phase04_demo/walkthrough.py <fresh-private-dir>"
+      ],
+      "expected": "独立 Session（无 Task）、Session 多次/多 Agent、外部记录、失败启动保留 Task/Execution、未归属执行手动关联。",
+      "actual": "独立 Session，显式链接，未归属执行和启动失败记录通过",
+      "evidence": [
+        "cold-core.xml, cold-gui.xml",
+        "cold-window.xml, cold-images/",
+        "walk/walkthrough.json, walk.mp4"
+      ],
+      "limitations": "外部启动仅记录打开尝试"
+    },
+    {
+      "id": "P4-T10",
+      "priority": "P0",
+      "status": "PASS",
+      "tested_commit": "cc7489618ba0cd7c83d5e71d9e6b0de69b704080",
+      "remote_tested_commit": "5c036715ea49ac25e92abef2ebf882223b0dbe77",
+      "environment": "Ubuntu 24.04 · Python 3.12 · SQLite 3.45 · Qt 6.8.3 / Wayland · 独立临时库",
+      "level": [
+        "本机",
+        "本机 worker 模拟 SSH",
+        "真实 GUI",
+        "双机实测"
+      ],
+      "commands": [
+        "python -m pytest -q",
+        "python -m pytest tests/gui -q -s",
+        "YL_DESKTOP4=1 python tests/e2e/desktop_live.py <approved-pair>"
+      ],
+      "expected": "工作流保留：DAG 版本化、依赖、槽位、审批 digest、幂等、暂停/重试/取消/对账；旧 GUI 主动作在新入口均可用。",
+      "actual": "新 Work 进入工作流，依赖审批、容量、恢复、暂停、重试和取消回归通过",
+      "evidence": [
+        "cold-core.xml, cold-gui.xml",
+        "cold-window.xml, cold-images/",
+        "cold-live4/*/result.json"
+      ],
+      "limitations": "复用独立高级窗口"
+    },
+    {
+      "id": "P4-T11",
+      "priority": "P0",
+      "status": "PASS",
+      "tested_commit": "cc7489618ba0cd7c83d5e71d9e6b0de69b704080",
+      "remote_tested_commit": null,
+      "environment": "Ubuntu 24.04 · Python 3.12 · SQLite 3.45 · Qt 6.8.3 / Wayland · 独立临时库",
+      "level": [
+        "本机",
+        "本机 worker 模拟 SSH",
+        "真实 GUI"
+      ],
+      "commands": [
+        "python -m pytest -q",
+        "python -m pytest tests/gui -q -s",
+        "python tests/e2e/product_review.py"
+      ],
+      "expected": "Knowledge 类型及状态、Markdown 编辑/预览/版本/草稿、证据链接、失效证据、确认与科学结论区分。",
+      "actual": "Markdown 编辑、预览隔离、修订、草稿、证据版本失效和审查通过",
+      "evidence": [
+        "cold-core.xml, cold-gui.xml",
+        "cold-window.xml, cold-images/",
+        "latest/product-review.log"
+      ],
+      "limitations": "外部链接不联网验证，审查不自动改变证据可信度"
+    },
+    {
+      "id": "P4-T12",
+      "priority": "P0",
+      "status": "PASS",
+      "tested_commit": "cc7489618ba0cd7c83d5e71d9e6b0de69b704080",
+      "remote_tested_commit": null,
+      "environment": "Ubuntu 24.04 · Python 3.12 · SQLite 3.45 · Qt 6.8.3 / Wayland · 独立临时库",
+      "level": [
+        "本机",
+        "本机 worker 模拟 SSH",
+        "真实 GUI"
+      ],
+      "commands": [
+        "python -m pytest -q",
+        "python -m pytest tests/gui -q -s"
+      ],
+      "expected": "Memory Inbox：Candidate 不自动确认、差异、拒绝/修改/确认、Superseded、冲突保留、审查事件。",
+      "actual": "候选、拒绝、确认、替代、逐行差异与双编辑者冲突另存为候选通过",
+      "evidence": [
+        "cold-core.xml, cold-gui.xml",
+        "cold-window.xml, cold-images/"
+      ],
+      "limitations": "双方版本保留，不自动合并"
+    },
+    {
+      "id": "P4-T13",
+      "priority": "P0",
+      "status": "PASS",
+      "tested_commit": "cc7489618ba0cd7c83d5e71d9e6b0de69b704080",
+      "remote_tested_commit": null,
+      "environment": "Ubuntu 24.04 · Python 3.12 · SQLite 3.45 · Qt 6.8.3 / Wayland · 独立临时库",
+      "level": [
+        "本机",
+        "本机 worker 模拟 SSH"
+      ],
+      "commands": [
+        "python -m pytest -q"
+      ],
+      "expected": "搜索：中英文、类型/状态/来源过滤、索引更新/重启、项目隔离、分页与上限、无权限内容不泄露。",
+      "actual": "中英文检索、类型状态来源组合、跨项目、分页、重开和上限拒绝通过",
+      "evidence": [
+        "cold-core.xml, cold-gui.xml"
+      ],
+      "limitations": "界面列表只加载第一页，深分页用 desk"
+    },
+    {
+      "id": "P4-T14",
+      "priority": "P0",
+      "status": "PASS",
+      "tested_commit": "cc7489618ba0cd7c83d5e71d9e6b0de69b704080",
+      "remote_tested_commit": null,
+      "environment": "Ubuntu 24.04 · Python 3.12 · SQLite 3.45 · Qt 6.8.3 / Wayland · 独立临时库",
+      "level": [
+        "本机",
+        "本机 worker 模拟 SSH",
+        "真实 GUI"
+      ],
+      "commands": [
+        "python -m pytest -q",
+        "python -m pytest tests/gui -q -s",
+        "python tests/e2e/product_review.py"
+      ],
+      "expected": "Context Compiler：显式选取、可编辑、来源/版本、缺失/过时/风险、体积/截断、敏感条目排除；预览无发送。",
+      "actual": "选择、预览、修改、重新编译、私有路径排除、候选分区、引用变化、缺失、超限排除及大包拒绝均通过",
+      "evidence": [
+        "cold-core.xml, cold-gui.xml",
+        "cold-window.xml, cold-images/",
+        "latest/product-review.log"
+      ],
+      "limitations": "规则检测仍需人工审查"
+    },
+    {
+      "id": "P4-T15",
+      "priority": "P0",
+      "status": "PASS",
+      "tested_commit": "cc7489618ba0cd7c83d5e71d9e6b0de69b704080",
+      "remote_tested_commit": null,
+      "environment": "Ubuntu 24.04 · Python 3.12 · SQLite 3.45 · Qt 6.8.3 / Wayland · 独立临时库",
+      "level": [
+        "本机",
+        "本机 worker 模拟 SSH",
+        "真实 GUI"
+      ],
+      "commands": [
+        "python -m pytest -q",
+        "python -m pytest tests/gui -q -s",
+        "python tests/e2e/product_review.py"
+      ],
+      "expected": "Attention：重复事件聚合，同 ID 跨 Home/Overview/Activity/Inbox，同步已读/snooze/dismiss，操作失败不解决，历史不改写。",
+      "actual": "同一聚合 ID 在 Home、Overview 及 Activity 的 Inbox 一致，已读和延后同步，驳回及失败不解决通过",
+      "evidence": [
+        "cold-core.xml, cold-gui.xml",
+        "cold-window.xml, cold-images/",
+        "latest/product-review.log"
+      ],
+      "limitations": "未实测所有外部事件类别"
+    },
+    {
+      "id": "P4-T16",
+      "priority": "P0",
+      "status": "PASS",
+      "tested_commit": "cc7489618ba0cd7c83d5e71d9e6b0de69b704080",
+      "remote_tested_commit": "5c036715ea49ac25e92abef2ebf882223b0dbe77",
+      "environment": "Ubuntu 24.04 · Python 3.12 · SQLite 3.45 · Qt 6.8.3 / Wayland · 独立临时库",
+      "level": [
+        "本机",
+        "本机 worker 模拟 SSH",
+        "真实 GUI",
+        "双机实测"
+      ],
+      "commands": [
+        "python -m pytest -q",
+        "python -m pytest tests/gui -q -s",
+        "YL_DESKTOP4=1 python tests/e2e/desktop_live.py <approved-pair>"
+      ],
+      "expected": "Global Activity：Agent/Compute/Infrastructure 与 Events 分离，跨项目筛选、待关联、真实状态/退出与 last observed；不可控执行拒绝 Stop。",
+      "actual": "外部登记、手工绑定、拒绝不可控取消、迁移子步骤去重和运行观测验证通过",
+      "evidence": [
+        "cold-core.xml, cold-gui.xml",
+        "cold-window.xml, cold-images/",
+        "cold-live4/*/result.json"
+      ],
+      "limitations": "不推断外部程序退出结果"
+    },
+    {
+      "id": "P4-T17",
+      "priority": "P0",
+      "status": "PASS",
+      "tested_commit": "cc7489618ba0cd7c83d5e71d9e6b0de69b704080",
+      "remote_tested_commit": "5c036715ea49ac25e92abef2ebf882223b0dbe77",
+      "environment": "Ubuntu 24.04 · Python 3.12 · SQLite 3.45 · Qt 6.8.3 / Wayland · 独立临时库",
+      "level": [
+        "本机",
+        "本机 worker 模拟 SSH",
+        "真实 GUI",
+        "双机实测"
+      ],
+      "commands": [
+        "python -m pytest -q",
+        "python tests/e2e/desktop_pty.py <inspected-state> <pins>",
+        "YL_DESKTOP4=1 python tests/e2e/desktop_live.py <approved-pair>"
+      ],
+      "expected": "Resources：SSH config/可信认证/未知指纹拒绝、新实例与旧 alias 区分；已授权服务器真实连接/探测、无 GPU 正常，历史保留。",
+      "actual": "两端主机密钥与实例身份匹配，实机注册、身份复核和 SSH 终端退出通过",
+      "evidence": [
+        "cold-core.xml, cold-gui.xml",
+        "cold-pty.log",
+        "cold-live4/*/result.json"
+      ],
+      "limitations": "不承诺后续资源仍在线"
+    },
+    {
+      "id": "P4-T18",
+      "priority": "P0",
+      "status": "PASS",
+      "tested_commit": "cc7489618ba0cd7c83d5e71d9e6b0de69b704080",
+      "remote_tested_commit": "5c036715ea49ac25e92abef2ebf882223b0dbe77",
+      "environment": "Ubuntu 24.04 · Python 3.12 · SQLite 3.45 · Qt 6.8.3 / Wayland · 独立临时库",
+      "level": [
+        "本机",
+        "本机 worker 模拟 SSH",
+        "真实 GUI",
+        "双机实测",
+        "双机硬件探测"
+      ],
+      "commands": [
+        "python -m pytest -q",
+        "python tests/e2e/desktop_pty.py <inspected-state> <pins>",
+        "yulong --state-dir <isolated> resource inspect <approved-resource> --json"
+      ],
+      "expected": "硬件/资源数据：真实采样带来源时间；slot 与 GPU 利用率独立、Unknown 不为 0，Storage 登记/测试/解除关联；网络连接能力明确。",
+      "actual": "两台均返回带时间和来源的硬件观测，GPU 探测退出 6，显示 Unknown，存储测试与撤销通过",
+      "evidence": [
+        "cold-core.xml, cold-gui.xml",
+        "cold-pty.log",
+        "private profile evidence, both approved resources"
+      ],
+      "limitations": "GPU 数值不可用，隧道端到端未授权验收"
+    },
+    {
+      "id": "P4-T19",
+      "priority": "P0",
+      "status": "PASS",
+      "tested_commit": "cc7489618ba0cd7c83d5e71d9e6b0de69b704080",
+      "remote_tested_commit": null,
+      "environment": "Ubuntu 24.04 · Python 3.12 · SQLite 3.45 · Qt 6.8.3 / Wayland · 独立临时库",
+      "level": [
+        "本机",
+        "本机 worker 模拟 SSH"
+      ],
+      "commands": [
+        "python -m pytest -q"
+      ],
+      "expected": "Environment：项目多资源、多个 workdir、默认切换仅影响新工作、readiness 分项、失联/不兼容阻塞，解绑不删除数据。",
+      "actual": "本地及模拟远端目录检查，切换默认环境不改旧会话，解绑不删除目录",
+      "evidence": [
+        "cold-core.xml, cold-gui.xml"
+      ],
+      "limitations": "组合测试使用本地 worker 替代网络"
+    },
+    {
+      "id": "P4-T20",
+      "priority": "P0",
+      "status": "PASS",
+      "tested_commit": "cc7489618ba0cd7c83d5e71d9e6b0de69b704080",
+      "remote_tested_commit": "5c036715ea49ac25e92abef2ebf882223b0dbe77",
+      "environment": "Ubuntu 24.04 · Python 3.12 · SQLite 3.45 · Qt 6.8.3 / Wayland · 独立临时库",
+      "level": [
+        "本机",
+        "本机 worker 模拟 SSH",
+        "真实 GUI",
+        "双机实测"
+      ],
+      "commands": [
+        "python -m pytest -q",
+        "python -m pytest tests/gui -q -s",
+        "YL_DESKTOP4=1 python tests/e2e/desktop_live.py <approved-pair>"
+      ],
+      "expected": "实验与 Run：无 Task 实验、外部 Run、真实受管运行、日志/配置/父 Run、归档与执行独立、关闭窗口后远端继续。",
+      "actual": "无任务实验、外部运行、受管作业关窗后前进和历史血缘通过",
+      "evidence": [
+        "cold-core.xml, cold-gui.xml",
+        "cold-window.xml, cold-images/",
+        "cold-live4/*/result.json"
+      ],
+      "limitations": "外部运行按声明展示"
+    },
+    {
+      "id": "P4-T21",
+      "priority": "P0",
+      "status": "PASS",
+      "tested_commit": "cc7489618ba0cd7c83d5e71d9e6b0de69b704080",
+      "remote_tested_commit": null,
+      "environment": "Ubuntu 24.04 · Python 3.12 · SQLite 3.45 · Qt 6.8.3 / Wayland · 独立临时库",
+      "level": [
+        "本机",
+        "本机 worker 模拟 SSH",
+        "真实 GUI"
+      ],
+      "commands": [
+        "python -m pytest -q",
+        "python -m pytest tests/gui -q -s"
+      ],
+      "expected": "Metrics/Compare：真实 JSONL 或登记来源、单位/split、缺值/坏值、配置差异、图表无虚构数据；日志有界。",
+      "actual": "JSONL、无效值、人工单位和 split，Compare 断言两点真实数值",
+      "evidence": [
+        "cold-core.xml, cold-gui.xml",
+        "cold-window.xml, cold-images/"
+      ],
+      "limitations": "尚未逐一验证配置比较和多种指标组合"
+    },
+    {
+      "id": "P4-T22",
+      "priority": "P0",
+      "status": "PASS",
+      "tested_commit": "cc7489618ba0cd7c83d5e71d9e6b0de69b704080",
+      "remote_tested_commit": null,
+      "environment": "Ubuntu 24.04 · Python 3.12 · SQLite 3.45 · Qt 6.8.3 / Wayland · 独立临时库",
+      "level": [
+        "本机",
+        "本机 worker 模拟 SSH",
+        "真实 GUI"
+      ],
+      "commands": [
+        "python -m pytest -q",
+        "python -m pytest tests/gui -q -s"
+      ],
+      "expected": "Asset：本地/Git/远端索引、同一资产多位置、权限/路径/预览大小、hash、Unknown/Missing 区分；不自动复制实体。",
+      "actual": "固定 Git 提交、本地双位置、修改检测、越界拒绝、实机检查点位置与校验通过",
+      "evidence": [
+        "cold-core.xml, cold-gui.xml",
+        "cold-window.xml, cold-images/"
+      ],
+      "limitations": "Git blob 限制 16 MiB，预览仅文本，跨本机与远端索引未统一"
+    },
+    {
+      "id": "P4-T23",
+      "priority": "P0",
+      "status": "PASS",
+      "tested_commit": "cc7489618ba0cd7c83d5e71d9e6b0de69b704080",
+      "remote_tested_commit": "5c036715ea49ac25e92abef2ebf882223b0dbe77",
+      "environment": "Ubuntu 24.04 · Python 3.12 · SQLite 3.45 · Qt 6.8.3 / Wayland · 独立临时库",
+      "level": [
+        "本机",
+        "本机 worker 模拟 SSH",
+        "双机实测"
+      ],
+      "commands": [
+        "python -m pytest -q",
+        "YL_DESKTOP4=1 python tests/e2e/phase02.py <reversed-pair> --offset-only"
+      ],
+      "expected": "Transfer：真实双机 direct、可验证偏移续传、非覆盖、断流/重试/校验、目标原子发布（仅底层支持时）、无默认本地完整实体；relay 边界如实。",
+      "actual": "真实 direct 断流、损坏前缀拒绝、16 MiB 核验和 48 MiB 续传，确认散列与清理",
+      "evidence": [
+        "cold-core.xml, cold-gui.xml",
+        "cold-offset/*/observations.json"
+      ],
+      "limitations": "直传实机，relay 仅本机测试，不支持 relay 续传"
+    },
+    {
+      "id": "P4-T24",
+      "priority": "P0",
+      "status": "PASS",
+      "tested_commit": "cc7489618ba0cd7c83d5e71d9e6b0de69b704080",
+      "remote_tested_commit": "5c036715ea49ac25e92abef2ebf882223b0dbe77",
+      "environment": "Ubuntu 24.04 · Python 3.12 · SQLite 3.45 · Qt 6.8.3 / Wayland · 独立临时库",
+      "level": [
+        "本机",
+        "本机 worker 模拟 SSH",
+        "真实 GUI",
+        "双机实测"
+      ],
+      "commands": [
+        "python -m pytest -q",
+        "YL_DESKTOP4=1 python tests/e2e/desktop_live.py <approved-pair>"
+      ],
+      "expected": "Migration：源不可用无副本阻塞；计划内容/版本/身份/权限重验、双审批、部分成功/失败、目标默认环境切换；不停止/释放源。",
+      "actual": "输入不可用阻塞、目标漂移、双审批、恢复与默认环境独立切换通过",
+      "evidence": [
+        "cold-core.xml, cold-gui.xml",
+        "cold-live4/*/result.json"
+      ],
+      "limitations": "源不可用且无副本使用测试库注错，默认环境另行显式切换"
+    },
+    {
+      "id": "P4-T25",
+      "priority": "P0",
+      "status": "PASS",
+      "tested_commit": "5c036715ea49ac25e92abef2ebf882223b0dbe77",
+      "remote_tested_commit": "5c036715ea49ac25e92abef2ebf882223b0dbe77",
+      "environment": "Ubuntu 24.04 · Python 3.12 · SQLite 3.45 · Qt 6.8.3 / Wayland · 独立临时库",
+      "level": [
+        "真实 GUI",
+        "双机实测"
+      ],
+      "commands": [
+        "YL_DESKTOP4=1 python tests/e2e/desktop_live.py <approved-pair>"
+      ],
+      "expected": "新 GUI 双机 DAG + 30→31→100 恢复，比较连续训练六状态，源禁访、节点不提前解锁、历史血缘、结果候选与审查。",
+      "actual": "Wayland 四节点、并行、关窗、失联、禁访源机、30→31→100 六项一致、候选到确认",
+      "evidence": [
+        "cold-live4/*/result.json"
+      ],
+      "limitations": "失联由访问策略注入，未断电，训练为单线程 CPU"
+    },
+    {
+      "id": "P4-T26",
+      "priority": "P0",
+      "status": "PASS",
+      "tested_commit": "cc7489618ba0cd7c83d5e71d9e6b0de69b704080",
+      "remote_tested_commit": null,
+      "environment": "Ubuntu 24.04 · Python 3.12 · SQLite 3.45 · Qt 6.8.3 / Wayland · 独立临时库",
+      "level": [
+        "本机",
+        "本机 worker 模拟 SSH",
+        "真实 GUI"
+      ],
+      "commands": [
+        "python -m pytest -q",
+        "python -m pytest tests/gui -q -s"
+      ],
+      "expected": "AI Service Registry/L0：真实配置、外部打开/手工记录、环境绑定、逐能力/认证/健康、额度未知；解除服务不删历史。",
+      "actual": "L0 真实登记和手工方式、无害程序启动、失败与撤销通过",
+      "evidence": [
+        "cold-core.xml, cold-gui.xml",
+        "cold-window.xml, cold-images/"
+      ],
+      "limitations": "不调用厂商服务，登录和额度只按用户声明"
+    },
+    {
+      "id": "P4-T27",
+      "priority": "P0",
+      "status": "PASS",
+      "tested_commit": "cc7489618ba0cd7c83d5e71d9e6b0de69b704080",
+      "remote_tested_commit": null,
+      "environment": "Ubuntu 24.04 · Python 3.12 · SQLite 3.45 · Qt 6.8.3 / Wayland · 独立临时库",
+      "level": [
+        "本机",
+        "本机 worker 模拟 SSH",
+        "真实 GUI"
+      ],
+      "commands": [
+        "python -m pytest -q",
+        "python -m pytest tests/gui -q -s",
+        "python examples/phase04_demo/walkthrough.py <fresh-private-dir>"
+      ],
+      "expected": "Handoff：目标预检、包版本/权限/选择、手工确认交付或真实回执、失败不假成功、原会话保留；新进程可读取最小包。",
+      "actual": "编辑、目标预检、摘要变化拒绝、Prepared、人工确认记录、新进程读取及原会话保留通过",
+      "evidence": [
+        "cold-core.xml, cold-gui.xml",
+        "cold-window.xml, cold-images/",
+        "walk/walkthrough.json, walk.mp4"
+      ],
+      "limitations": "测试模拟用户声明，不代表第三方已收到"
+    },
+    {
+      "id": "P4-T28",
+      "priority": "P0",
+      "status": "NOT_RUN",
+      "tested_commit": "cc7489618ba0cd7c83d5e71d9e6b0de69b704080",
+      "remote_tested_commit": "5c036715ea49ac25e92abef2ebf882223b0dbe77",
+      "environment": "Ubuntu 24.04 · Python 3.12 · SQLite 3.45 · Qt 6.8.3 / Wayland · 独立临时库",
+      "level": [
+        "本机",
+        "本机 worker 模拟 SSH",
+        "真实 GUI",
+        "双机实测"
+      ],
+      "commands": [
+        "python -m pytest -q",
+        "python -m pytest tests/gui -q -s",
+        "python tests/e2e/desktop_pty.py <inspected-state> <pins>"
+      ],
+      "expected": "Shared Services：真实 Terminal/外部模式边界、日志/输出、Inspector pin、File Explorer/Git Diff/Markdown、权限审核；未支持的内置 PTY 等明确缺口，不得无条件 PASS。",
+      "actual": "本地 PTY、真实 SSH 双端输入与退出、文件和 Git 读取通过",
+      "evidence": [
+        "cold-core.xml, cold-gui.xml",
+        "cold-window.xml, cold-images/",
+        "cold-pty.log"
+      ],
+      "limitations": "文本 PTY 不完整支持 VT；弹出窗口、重连和复杂全屏程序未逐项验证"
+    },
+    {
+      "id": "P4-T29",
+      "priority": "P0",
+      "status": "NOT_RUN",
+      "tested_commit": "cc7489618ba0cd7c83d5e71d9e6b0de69b704080",
+      "remote_tested_commit": null,
+      "environment": "Ubuntu 24.04 · Python 3.12 · SQLite 3.45 · Qt 6.8.3 / Wayland · 独立临时库",
+      "level": [
+        "本机",
+        "本机 worker 模拟 SSH",
+        "真实 GUI"
+      ],
+      "commands": [
+        "python -m pytest -q",
+        "python -m pytest tests/gui -q -s",
+        "QT_SCALE_FACTOR=1.5 python -m pytest tests/gui/test_shell.py -q",
+        "python tests/e2e/product_review.py"
+      ],
+      "expected": "Settings/Diagnostics：真实偏好重启保存、导入冲突、备份范围、权限撤销、窗口策略/轮询、网络引用、诊断导出；无未授权系统修改。",
+      "actual": "偏好、导入冲突拒绝、取消与合并、备份恢复和诊断验证通过",
+      "evidence": [
+        "cold-core.xml, cold-gui.xml",
+        "cold-window.xml, cold-images/",
+        "cold-hidpi.xml",
+        "latest/product-review.log"
+      ],
+      "limitations": "文件选择和确认受控注入，窗口策略、网络与权限组合未完整实测"
+    },
+    {
+      "id": "P4-T30",
+      "priority": "P0",
+      "status": "NOT_RUN",
+      "tested_commit": "cc7489618ba0cd7c83d5e71d9e6b0de69b704080",
+      "remote_tested_commit": "5c036715ea49ac25e92abef2ebf882223b0dbe77",
+      "environment": "Ubuntu 24.04 · Python 3.12 · SQLite 3.45 · Qt 6.8.3 / Wayland · 独立临时库",
+      "level": [
+        "本机",
+        "本机 worker 模拟 SSH",
+        "真实 GUI",
+        "双机实测"
+      ],
+      "commands": [
+        "python -m pytest -q",
+        "python -m pytest tests/gui -q -s",
+        "python tests/e2e/desktop_pty.py <inspected-state> <pins>",
+        "YL_DESKTOP4=1 python tests/e2e/desktop_live.py <approved-pair>",
+        "YL_DESKTOP4=1 python tests/e2e/phase02.py <reversed-pair> --offset-only"
+      ],
+      "expected": "安全与异常：越权/路径/注入/重复请求/过期审批、所有页面 Loading/Empty/Partial/Stale/Error/Denied、Core 不可用、无敏感泄露；临时授权与目录清理。",
+      "actual": "重复请求、路径、跨项目和失效审批防护，实机临时授权及目录清理通过",
+      "evidence": [
+        "cold-core.xml, cold-gui.xml",
+        "cold-window.xml, cold-images/",
+        "cold-pty.log",
+        "cold-live4/*/result.json",
+        "cold-offset/*/observations.json"
+      ],
+      "limitations": "每页每种故障、超时及异常状态组合未穷举"
+    },
+    {
+      "id": "P4-T31",
+      "priority": "P0",
+      "status": "NOT_RUN",
+      "tested_commit": "cc7489618ba0cd7c83d5e71d9e6b0de69b704080",
+      "remote_tested_commit": "5c036715ea49ac25e92abef2ebf882223b0dbe77",
+      "environment": "Ubuntu 24.04 · Python 3.12 · SQLite 3.45 · Qt 6.8.3 / Wayland · 独立临时库",
+      "level": [
+        "本机",
+        "本机 worker 模拟 SSH",
+        "真实 GUI",
+        "双机实测"
+      ],
+      "commands": [
+        "python -m pytest -q",
+        "python -m pip check && yulong init --json && yulong doctor --json",
+        "python -m pytest tests/gui -q -s",
+        "YL_DESKTOP4=1 python tests/e2e/desktop_compare.py <approved-pair>",
+        "YL_DESKTOP4=1 python -m pytest tests/gui/test_console.py::test_scale -q -s",
+        "python examples/phase04_demo/walkthrough.py <fresh-private-dir>"
+      ],
+      "expected": "冷安装/真实桌面/性能/等价产品对照；同源状态、截图及实际操作证据，报告操作次数、主动耗时与墙钟、SSH、RSS、DB 大小；不宣称未验证的效率提升。",
+      "actual": "冷装、真实对照、100 节点计时、窗口演示与资源统计完成",
+      "evidence": [
+        "cold-core.xml, cold-gui.xml",
+        "build.log, noqt",
+        "cold-window.xml, cold-images/",
+        "prior/*/result.json, compare4/*/result.json",
+        "perf.log",
+        "walk/walkthrough.json, walk.mp4"
+      ],
+      "limitations": "首次任务等六条短流程缺逐项等价计时，真人评审待做"
+    },
+    {
+      "id": "P4-T32",
+      "priority": "条件",
+      "status": "NOT_RUN",
+      "tested_commit": null,
+      "remote_tested_commit": null,
+      "environment": "Ubuntu 24.04 · Python 3.12 · SQLite 3.45 · Qt 6.8.3 / Wayland · 独立临时库",
+      "level": [
+        "未执行"
+      ],
+      "commands": [
+        "未执行，未调用外部账户或第二 Agent"
+      ],
+      "expected": "已授权第二 Agent 根据最小包真实接力、以及所选择官方 adapter 深层能力实测；无授权或能力不支持分别记录 NOT_RUN/BLOCKED/能力矩阵，不虚构。",
+      "actual": "没有调用第二 Agent 或供应商深层接口",
+      "evidence": [
+        "ADR 016"
+      ],
+      "limitations": "无本阶段账户与第二 Agent 授权"
+    }
+  ],
+  "workflows": [
+    {
+      "id": "WF01",
+      "status": "PASS",
+      "tests": [
+        "P4-T04",
+        "P4-T06",
+        "P4-T07",
+        "P4-T08",
+        "P4-T11"
+      ],
+      "detail": "新建项目、任务、候选、确认、Home 恢复及独立重启测试"
+    },
+    {
+      "id": "WF02",
+      "status": "NOT_RUN",
+      "tests": [
+        "P4-T08",
+        "P4-T09",
+        "P4-T26"
+      ],
+      "detail": "手工路径、真实无害进程与失败已验证，厂商 Agent 没有运行"
+    },
+    {
+      "id": "WF03",
+      "status": "PASS",
+      "tests": [
+        "P4-T10",
+        "P4-T20",
+        "P4-T21",
+        "P4-T25"
+      ],
+      "detail": "实际关窗后前进、重新对账与迁移恢复"
+    },
+    {
+      "id": "WF04",
+      "status": "PASS",
+      "tests": [
+        "P4-T14",
+        "P4-T27"
+      ],
+      "detail": "最小包与人工记录，未向第三方发送"
+    },
+    {
+      "id": "WF05",
+      "status": "NOT_RUN",
+      "tests": [
+        "P4-T19",
+        "P4-T23",
+        "P4-T24",
+        "P4-T25"
+      ],
+      "detail": "双审批恢复实测，环境切换已独立验证，完整连续向导待验"
+    },
+    {
+      "id": "WF06",
+      "status": "NOT_RUN",
+      "tests": [
+        "P4-T07",
+        "P4-T19",
+        "P4-T28"
+      ],
+      "detail": "现场恢复及不可达状态已分测，恢复时环境失效完整链路待验"
+    },
+    {
+      "id": "WF07",
+      "status": "PASS",
+      "tests": [
+        "P4-T15",
+        "P4-T16",
+        "P4-T30"
+      ],
+      "detail": "重复事件、跨页同一提醒、处理失败、已读与延后同步分段验证"
+    }
+  ],
+  "uiux_19_2": [
+    {
+      "item": 1,
+      "requirement": "12 个主页面均有稳定路由、标题和职责；Global/Project 导航双向可达；直接深链接验证归属。",
+      "tests": [
+        "P4-T03"
+      ],
+      "decision": "已验证"
+    },
+    {
+      "item": 2,
+      "requirement": "Home H01–H05 组件及顺序保留；Resume 与进入项目的行为区分；注意事项/运行/资源能跳到详情。",
+      "tests": [
+        "P4-T04"
+      ],
+      "decision": "已验证"
+    },
+    {
+      "item": 3,
+      "requirement": "切换项目和页面保存各自工作现场，不重绑 Terminal/Session，不停止实际运行；窗口关闭行为明确。",
+      "tests": [
+        "P4-T07",
+        "P4-T28"
+      ],
+      "decision": "部分验证，待验收"
+    },
+    {
+      "item": 4,
+      "requirement": "项目不绑定服务器生存周期；资源、服务和项目多对多关联；同 alias 新实例不覆盖旧实例记录。",
+      "tests": [
+        "P4-T06",
+        "P4-T17",
+        "P4-T19"
+      ],
+      "decision": "已验证"
+    },
+    {
+      "item": 5,
+      "requirement": "创建任务无需 Agent；Agent 会话无需任务但必须有项目；任务完成与 Execution 退出分离。",
+      "tests": [
+        "P4-T08",
+        "P4-T09"
+      ],
+      "decision": "已验证"
+    },
+    {
+      "item": 6,
+      "requirement": "同一个事件在 Home、项目 Overview、Activity 和通知中状态一致；Unknown 不显示为 0 或已失败。",
+      "tests": [
+        "P4-T15",
+        "P4-T16"
+      ],
+      "decision": "已验证"
+    },
+    {
+      "item": 7,
+      "requirement": "所有实验指标、进度、额度、GPU 数据带真实来源或明确标为 demo/手填/不可用。",
+      "tests": [
+        "P4-T18",
+        "P4-T21",
+        "P4-T26"
+      ],
+      "decision": "已验证"
+    },
+    {
+      "item": 8,
+      "requirement": "断线不会宣称远端进程停止；重新连接核验身份；离线仍可读已有本地项目数据。",
+      "tests": [
+        "P4-T17",
+        "P4-T20",
+        "P4-T25"
+      ],
+      "decision": "已验证"
+    },
+    {
+      "item": 9,
+      "requirement": "资产可包含多位置；checkpoint 不自动下载本地；源不可用时迁移阻塞；传输失败可见且保留源。",
+      "tests": [
+        "P4-T22",
+        "P4-T23",
+        "P4-T24"
+      ],
+      "decision": "已验证"
+    },
+    {
+      "item": 10,
+      "requirement": "Agent capability 不支持时相应功能不可执行并说明原因；用户能使用外部原生客户端/手工记录。",
+      "tests": [
+        "P4-T26",
+        "P4-T32"
+      ],
+      "decision": "部分验证，待验收"
+    },
+    {
+      "item": 11,
+      "requirement": "Handoff / Migration 先预览、检查权限和身份再执行；没有未经用户授权的服务切换、破坏性覆盖或退租。",
+      "tests": [
+        "P4-T24",
+        "P4-T27"
+      ],
+      "decision": "已验证"
+    },
+    {
+      "item": 12,
+      "requirement": "敏感凭据不进入项目记录、日志或交接包；权限和破坏性操作有清晰范围、确认、审计记录。",
+      "tests": [
+        "P4-T14",
+        "P4-T30"
+      ],
+      "decision": "部分验证，待验收"
+    },
+    {
+      "item": 13,
+      "requirement": "所有主页面有 Empty/Loading/Partial/Error/Offline 状态；设计尺寸和最小窗口适配；键盘和缩放测试。",
+      "tests": [
+        "P4-T05",
+        "P4-T30"
+      ],
+      "decision": "部分验证，待验收"
+    },
+    {
+      "item": 14,
+      "requirement": "单元测试覆盖状态转换与实体关联；集成测试覆盖本地持久化、模拟断线、任务启动失败、迁移预检失败；UI 测试覆盖主要工作流。",
+      "tests": [
+        "P4-T01",
+        "P4-T10",
+        "P4-T25"
+      ],
+      "decision": "已验证"
+    }
+  ],
+  "comparison": {
+    "phase031": {
+      "platform": "wayland",
+      "events": 67,
+      "actions": {
+        "click": 45,
+        "select": 14,
+        "entry": 8
+      },
+      "driver_active_s": 0.3654,
+      "driver_rss_kib": 170504,
+      "peak_kib": 169232,
+      "heartbeat_max_ms": 382.99,
+      "core_wall_s": 41.0151,
+      "wall_s": 43.147,
+      "core_ssh": 106,
+      "total_ssh": 138,
+      "idle_ssh": 0,
+      "db_logical_bytes": 466944,
+      "wal_bytes": 3291912
+    },
+    "phase04": {
+      "platform": "wayland",
+      "events": 69,
+      "actions": {
+        "click": 46,
+        "select": 15,
+        "entry": 8
+      },
+      "driver_active_s": 0.3668,
+      "driver_rss_kib": 219632,
+      "peak_kib": 218040,
+      "heartbeat_max_ms": 408.41,
+      "core_wall_s": 41.3134,
+      "wall_s": 43.529,
+      "core_ssh": 108,
+      "total_ssh": 140,
+      "idle_ssh": 0,
+      "db_logical_bytes": 536576,
+      "wal_bytes": 3390792
+    }
+  },
+  "scale": {
+    "nodes": 100,
+    "edges": 200,
+    "n": 20,
+    "p50_ms": 75.0,
+    "p95_ms": 82,
+    "gui_rss_kib": 214408,
+    "max_heartbeat_ms": 62.58
+  },
+  "live": {
+    "wall_s": 45.482,
+    "parallel_s": 7.31641,
+    "bytes": 9596,
+    "ssh": 150,
+    "idle_ssh": 0,
+    "review": [
+      "Candidate",
+      "Confirmed"
+    ],
+    "scanned": 251,
+    "direct_ms": 1665,
+    "cleanup": "verified",
+    "pty": 2,
+    "observed_gpu": "Unknown",
+    "gpu_probe_exit_codes": [
+      6,
+      6
+    ]
+  },
+  "offset": {
+    "mode": "direct",
+    "attempt_number": 2,
+    "verified_prefix_bytes": 16777216,
+    "bytes_sent_this_attempt": 50331648,
+    "bytes_total": 67108864,
+    "elapsed_ms": 4014,
+    "first_ms": 1980,
+    "corrupt_prefix": "RESUME_PREFIX_MISMATCH"
+  },
+  "cleanup": {
+    "checked_sessions": 11,
+    "hosts": 2,
+    "grants_revoked": 10,
+    "grant_refused": 1,
+    "owned_dirs_missing": true,
+    "authorization_presence_unchanged": true,
+    "ssh_control_closed": true
+  },
+  "evidence_location": "原始数据保存在用户私有证据目录。最终本地 JUnit、图像、perf.log 及 product-review.log 位于 latest，双机和旧版对照位于父级。",
+  "cold_local_replay": "S6.2 离线复制 S6.1 的实机试验库后，重放 Record finding → Candidate → Confirmed 验证通过。"
+}

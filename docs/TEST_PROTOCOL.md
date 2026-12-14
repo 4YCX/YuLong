@@ -70,3 +70,36 @@ python -m pytest -sq tests/gui --junitxml="$out/gui.xml"
 确认两个 yulong 模块路径均属于对应环境的 site-packages。使用 [四节点复跑说明](../examples/phase03_demo/README.md) 的新 UUID、显式审批及隔离目录。先在源码跑三路径，再单独跑 queue_live、phase03 和 desktop_live。使用 GUI 冷安装解释器和归档中的脚本再次运行 desktop_live，不复用输出目录。保存聚合结果，逐项核对控制器丢回执与失败重试、禁访源、目标复验、所有授权撤销和远端目录不存在。对照脚本只用于确定性 CPU 样例。
 
 区分负例的预期错误与非预期失败。GUI 的刻意重启、CLI 竞争及禁访注错时间不纳入等价 DAG 主流程。覆盖此类注错的 desktop_live 总用时不能与 desktop_compare 核心用时直接比较。真实用户调研和独立 Agent 产品接力分别标记；换开发工具没有验证产品接力。
+
+## Phase 04 · 独立冷装
+
+先记录被测代码 SHA 和 wheel SHA-256，在仓库外对该 SHA 的归档构建。分别创建两个全新 venv，安装同一 wheel 和 pytest，第二套选择 wheel 的 [gui] extra。先运行 pip check 以及 init、doctor、--version。无 Qt 环境运行 gui 应给出 GUI_UNAVAILABLE。在两套环境分别运行对应的命令，保留独立 JUnit。不要从用户日常库运行。
+
+```bash
+umask 077
+export YULONG_STATE_DIR="$(mktemp -d)"
+python -m pytest -q
+# 以下仅在 GUI 环境执行
+export YL_CAPTURE="$(mktemp -d)"
+python -m pytest tests/gui -q -s
+unset YL_CAPTURE
+QT_QPA_PLATFORM=offscreen python -m pytest tests/gui -q
+QT_SCALE_FACTOR=1.5 python -m pytest tests/gui/test_shell.py -q
+YL_DESKTOP4=1 python -m pytest tests/gui/test_console.py::test_scale -q -s
+```
+
+真实 SSH 测试需在已获授权的两台主机和已锁定身份的私有 SSH 配置上执行。沿用 Phase 03.1 的预检与限制，使用新证据目录和每次生成的 UUID。先检查原有授权文件，存在时禁止写入，只有另一方向同样获准且无冲突时才可对调角色并同步对调预检材料。以下变量均为操作者私有配置。
+
+```bash
+export YL_DESKTOP4=1
+pair=(--a "$SRC" --b "$DST" --expected-dir "$PINS" --temporary-peer-keys "$TRUST")
+python tests/e2e/desktop_pty.py "$INSPECTED_TEST_STATE" "$PINS"
+python tests/e2e/desktop_live.py "${pair[@]}" --evidence "$EVIDENCE/live"
+python tests/e2e/desktop_compare.py "${pair[@]}" --evidence "$EVIDENCE/compare"
+# 续传接收端为第二个角色。必要时交换角色和预检目录
+python tests/e2e/phase02.py --a "$DST" --b "$SRC" --expected-dir "$REVERSED_PINS" --temporary-peer-keys "$TRUST" --offset-only --evidence "$EVIDENCE/offset"
+```
+
+退出后核实每轮测试目录和授权已移除，再关闭本轮控制连接。单窗口对照和含故障恢复、重启、知识审查的场景分别报告。操作者评审与脚本计时分列。
+
+补充验收在安装最终 GUI wheel 的独立环境运行 `python tests/e2e/product_review.py`。它在临时库内验证交接包边界、首页和项目页聚合提醒、Activity Inbox、Markdown 资源隔离及偏好冲突，使用受控文件选择与确认结果。示例内容和画面采集步骤见 examples/phase04_demo/README.md。

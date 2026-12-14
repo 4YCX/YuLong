@@ -1,6 +1,12 @@
-# YuLong 玉龙 · 0.0.3
+# YuLong 玉龙 · 0.0.4
 
-用户持有的个人 AI 基础设施，Phase 03 工程验证版。用小型本地 SQLite（v3）追踪多服务器资源、任务依赖图、工作流执行、产物、迁移与可验证证据；默认不扫描远端目录或拉取大型模型实体，断联时保留历史与未知状态。
+用户持有的个人 AI 基础设施，Phase 04 本地验收候选。用小型本地 SQLite（v4）追踪多服务器资源、任务依赖图、工作流执行、产物、迁移与可验证证据；默认不扫描远端目录或拉取大型模型实体，断联时保留历史与未知状态。
+
+## 体验桌面
+
+安装 GUI 后运行 `yulong gui`。Home 和项目空间共享本机状态。可直接创建无服务器项目，在 Work 管理任务、独立会话和手工交接，在 Knowledge 审查结果。原工作流通过 Work → Workflows 打开。
+
+[合成演示](examples/phase04_demo/README.md) · [验收报告](reports/validation/phase04.md) · [接手记录](reports/validation/phase04-handoff.json)
 
 ## 安装与检查
 

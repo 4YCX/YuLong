@@ -24,3 +24,11 @@ schema v1 见 src/yulong/db/__init__.py，SQLite user_version 在 BEGIN IMMEDIAT
 - `workflow` 在项目内按名称唯一；`revision` 保存不可变 DAG 规格与摘要；`node` 和 `edge` 通过 `(revision_id, id/key)` 复合外键约束版本一致性与无自环。
 - `flow` 记录批准计划、摘要、幂等 `request_id` 与整体状态；`item` 对应节点执行实例与阻塞/观测；`attempt` 通过部分唯一索引限制单节点同时至多一个活动尝试并关联 `run_id` 或 `migration_id`；`reservation` 通过 `released_at IS NULL` 部分索引加速查找有效占用。跨项目容量在 BEGIN IMMEDIATE 事务内按槽位求和检查。
 - `approval` 记录计划批准、人工门控与工作流迁移双审批；`controller` 记录当前执行控制器属主、代数（generation）与心跳；`guard_*` 触发器保护不可变计划与标识外键不被改写或删除。
+
+## SQLite v4
+
+原项目、任务、运行、版本、检查点与位置标识保持不变。record 以项目和对象 UUID 索引当前状态，record_revision 保存不可变快照及父修订。旧 task.status 继续服务工作流，产品任务审查状态独立。全局资源、存储和服务不属于单一项目。session 可独立存在，execution 可先无归属后显式绑定。package 按会话保留预览、范围和摘要，Prepared 与用户确认的 Delivered 有独立修订。
+
+receipt 记录请求摘要和结果。外部副作用先持久化 intent，只有 intent 而无最终结果的请求需要核对现场。reminder 与 reminder_event 追踪重复事件和阅读状态。draft 存储编辑器草稿，metric 按项目和运行查询，带单位、拆分、来源与观测时间。
+
+从 v3 升级前触发 SQLite 一致备份并验证完整性和外键。旧版会拒绝 v4。恢复步骤见 GUI_GUIDE，升级失败不得直接改 user_version。

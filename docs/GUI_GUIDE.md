@@ -1,6 +1,31 @@
-# YuLong 玉龙 · 桌面控制台指南（0.0.3）
+# YuLong 玉龙 · 桌面控制台指南（0.0.4）
 
-本地 Qt 桌面控制台与 CLI 共用同一私有 SQLite（v3）与领域服务，不建立第二套状态，不在主线程执行 SSH，也不默认在后台自动发起调度。
+本地 Qt 桌面控制台与 CLI 共用同一私有 SQLite（v4）与领域服务，不建立第二套状态，不在主线程执行 SSH，也不默认在后台自动发起调度。
+
+## 工作区与高级控制台
+
+从 Home 进入普通项目或使用 Resume 恢复已保存的对象。全局区有 Home、Projects、Activity、Resources、AI Services、Settings。项目区有 Overview、Work、Experiments、Knowledge、Assets、Resources。全局资源管理实例，项目资源管理绑定。Ctrl+K 搜索，Ctrl+B 切换侧栏，Ctrl+J 开关底部工具。Settings 可修改这些组合键。
+
+- Work 的任务、会话可独立建立。Open External 仅在明确请求后尝试打开本地程序。命令行交互工具请在 Terminal 中手动启动。会话不会自动读取供应商历史。
+- 用 Handoff 选择任务和引用，预览、编辑和复查。保存后到新会话的 Review package 导出。若自行完成交付再确认。登记交接不会替你发送数据。
+- 从 Experiments 的 Runs 选中运行，Record finding 写入候选。确认候选只记录审查决定。指标可手填或从小型 JSONL 导入，Compare 展示当前项目的实测点。
+- Assets 支持显式目录下的本地文件、Git 对象和 SSH 文件登记。Git 内容按提交固定，有 16 MiB 读取限制。文本预览上限 64 KiB。传输限定已验证的 SSH 位置和远端环境，直传失败可在 Activity 中对账。仅登记索引不会复制实体。
+- Work → Workflows、Experiments → Managed runs、Assets → Checkpoints 和项目资源 → Migrate 打开同一高级控制台的对应页面。以下原六页操作说明适用于该窗口。高级窗口独立控制派发，停止派发或关闭该窗口不终止独立远端作业。迁移完成后另行选择默认环境，既有会话保持原绑定。
+- Settings 的 Workspace & Data 提供数据库快照，偏好另行导出。快照不包含终端输出、SSH 密钥、外部文件或模型实体。更换状态根请重启并显式指定新目录。
+
+## 升级、恢复和卸载
+
+升级前退出各窗口，保存工作，备份旧库。首次以 0.0.4 打开 v3 库时生成 before-v4 备份。升级失败请保留现场。恢复时在新建的 0700 目录中验证私有快照，不要让旧 WAL 与恢复文件混用。用与备份匹配的版本读库，旧版无法打开 v4。
+
+```bash
+umask 077
+recovered="$(mktemp -d)"
+install -m 600 "$BACKUP" "$recovered/yulong.sqlite3"
+printf '%s\n' '{"op":"diagnostics"}' | yulong --state-dir "$recovered" desk --json
+yulong --state-dir "$recovered" gui
+```
+
+上面的诊断命令适用于 0.0.4。回退到旧程序时选择升级前备份，避免在验证前使用新版命令升级该副本。卸载当前虚拟环境中的程序使用 `python -m pip uninstall yulong-infra`，保留项目数据和备份。
 
 ## 1. 安装与启动
 
