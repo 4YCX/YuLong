@@ -58,6 +58,7 @@ class Window(Operations, W.QMainWindow):
     def __init__(self, root):
         super().__init__()
         self.root = str(Path(root).absolute())
+        self.restore_execution = None
         self.v = {}
         self.flow = {}
         self.nodes = []
@@ -237,14 +238,44 @@ class Window(Operations, W.QMainWindow):
             job.write(json.dumps(payload).encode())
         job.closeWriteChannel()
 
+    def last_selection(self):
+        # Called only after the CLI has verified the state directory.
+        path = Path(self.root) / "desktop-selection.json"
+        try:
+            if not path.is_file() or path.is_symlink():
+                return {}
+            with path.open("rb") as handle:
+                data = json.loads(handle.read(512))
+            return data if isinstance(data, dict) else {}
+        except (ValueError, OSError):
+            return {}
+
+    def remember_selection(self):
+        if not self.v:
+            return
+        writer = C.QSaveFile(str(Path(self.root) / "desktop-selection.json"))
+        data = json.dumps(dict(project=self.pid, execution=self.fid)).encode()
+        if writer.open(C.QIODevice.WriteOnly):
+            if not writer.setPermissions(
+                C.QFile.ReadOwner | C.QFile.WriteOwner
+            ) or writer.write(data) != len(data):
+                writer.cancelWriting()
+            writer.commit()
+
     def projects(self, selected=None):
         self.epoch += 1
 
         def loaded(data):
+            choice = selected or self.project.currentData()
+            if not choice:
+                prior = self.last_selection()
+                if any(p["id"] == prior.get("project") for p in data):
+                    choice = prior["project"]
+                    self.restore_execution = prior.get("execution")
             fill(
                 self.project,
                 [(p["name"], p["id"]) for p in data],
-                selected or self.project.currentData(),
+                choice,
             )
             if not self.project.currentData():
                 self.status.setText("尚无项目   ·   使用上方 ＋ 创建第一个项目")
@@ -259,6 +290,7 @@ class Window(Operations, W.QMainWindow):
         self.call(["project", "list"], loaded, read=True)
 
     def changed(self, execution=False):
+        self.restore_execution = None
         self.stop()
         self.v = {}
         self.flow = {}
@@ -285,6 +317,15 @@ class Window(Operations, W.QMainWindow):
         self.call(args, self.render, read=True)
 
     def render(self, v):
+        last = self.restore_execution
+        self.restore_execution = None
+        if (
+            last
+            and last != (v["flow"] or {}).get("id")
+            and any(f["id"] == last for f in v["flows"])
+        ):
+            self.reload(last)
+            return
         self.v = v
         self.flow = v["flow"] or {}
         self.nodes = self.flow.get("nodes", [])
@@ -463,6 +504,7 @@ class Window(Operations, W.QMainWindow):
             self.note("停止新派发，正在等待当前操作结束。远端继续运行。")
             e.ignore()
         else:
+            self.remember_selection()
             e.accept()
 
     def page(self, i):

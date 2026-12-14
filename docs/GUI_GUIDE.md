@@ -60,3 +60,24 @@ yulong gui
 
 - **GUI 已覆盖主流程**：项目/任务创建、实验 JSON 导入、工作区绑定与快照采集、资源注册/探测/槽位/释放、DAG 建图/编辑/校验/计划/审批/启停/暂停/继续/对账/门控/重试/取消、运行泳道与日志尾部、产物登记/验证/迁移规划/双审批恢复、外部任务声明、时间线与报告/交接导出。
 - **仍需在可信终端或高级 CLI 处理的操作**：首次 SSH 主机指纹核对与密钥/Agent 解锁、`workspace checkout` 克隆初始化、手写复杂实验 JSON 与 `state-hashes-v1` 契约文件准备、临时 `peer_config` 互访密钥部署与撤销，以及 `transfer` 的底层故障排查/强制取消参数。
+
+## 8. 收束版操作提示
+
+试用时在仓库目录单独创建样例状态库。以下命令不访问默认项目库，初始列表为空。
+
+```bash
+. .venv/bin/activate
+umask 077
+demo_dir="$(mktemp -d)"
+yulong --state-dir "$demo_dir" init --json
+yulong --state-dir "$demo_dir" gui
+```
+
+正常关闭时只把当前项目 ID 和执行 ID 写到该库同级文件 desktop-selection.json。下次用同一个目录启动会恢复选择，不自动继续调度。先核对执行名称、版本和上次观测，再选择“对账”。已有运行可以继续观测，新派发需要“开启调度”。处于 paused 时先“继续”。若已批准恢复，只点“对账”不会创建 Run。
+
+外部运行的槽位由用户声明。直接启动受管 Run 也检查同一库的预算。容量不足时先检查“计算资源”的使用量和预留数，确认旧运行终态后再试。不要因连接暂时中断而假定槽位已释放。
+
+最小实验 JSON 见下。替换为目标工作区真实快照 ID，入口脚本须已纳入该版本的 Git。用于恢复的实验还需完整契约，参见 examples/phase02_demo 和 tests/e2e/phase02.py 中的 experiment_spec。当前导入器只支持准备好的 JSON，解析报错时可先用 python -m json.tool 在本机检查行列。
+```json
+{"schema_version":1,"name":"baseline","snapshot":"SNAPSHOT_ID","argv":["python","train.py","--steps","100"],"target_steps":100,"progress":"jsonl"}
+```

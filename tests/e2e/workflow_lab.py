@@ -14,7 +14,7 @@ import lab02
 from phase02 import DEMO, ROOT, experiment_spec
 
 
-def options():
+def options(*, comparison=False):
     parser = argparse.ArgumentParser()
     for h in "ab":
         parser.add_argument("--" + h, required=True)
@@ -23,6 +23,12 @@ def options():
             "--" + flag, type=Path, required=flag != "temporary-peer-keys"
         )
     parser.add_argument("--delay", type=float, default=0.14)
+    if comparison:
+        parser.add_argument(
+            "--comparison",
+            action="store_true",
+            help="Exclude fault injection from the matched DAG trial",
+        )
     return parser.parse_args()
 
 
@@ -144,6 +150,7 @@ def cli(db, *argv, error=None):
             dump(
                 dict(
                     at=now(),
+                    issued_at=t,
                     issued_ms=issued_ms,
                     args=argv,
                     ms=round((time.monotonic() - t) * 1000),

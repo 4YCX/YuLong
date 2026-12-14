@@ -11,9 +11,10 @@ from yulong.artifacts import checkpoints
 from phase02 import ROLES, local_check
 import peer
 import workflow_lab as lab
+from measure import Measure
 
 
-def begin(args):
+def begin(args, managed=True):
     t = time.monotonic()
     p = args.evidence.resolve()
     p.mkdir(parents=True, exist_ok=True)
@@ -28,7 +29,7 @@ def begin(args):
         TMPDIR=str(p),
     )
     db, info = lab.setup(args)
-    spec = lab.graph(db, info)
+    spec = lab.graph(db, info) if managed else None
     (db.root / "graph.json").write_text(dump(spec))
     start = time.monotonic()
     return (
@@ -159,6 +160,7 @@ def end(db, info, fid, results, start):
 
 
 def run(args):
+    compare = args.comparison
     db, info, spec, start, out = begin(args)
 
     def cli(*args, **kw):
@@ -184,13 +186,26 @@ def run(args):
     wf("start", fid)
     v = cli("controller", "tick", "--execution", fid)
     check(not v["busy"], "EARLY_RUN")
+    timer = Measure(db)
     wf("gate", nodes(v)["PREPARE"]["id"], "--approve", "--evidence", "fixture-verified")
     v = cli("controller", "tick", "--execution", fid)
     check(v["busy"] == 2, "NO_PARALLEL")
-    time.sleep(5)
-    wf("pause", fid)
-    out["live"] = wf("reconcile", fid)
-    wf("continue", fid)
+    if compare:
+        for _ in range(5):
+            time.sleep(2)
+            current = cli("controller", "tick", "--execution", fid)
+            if all(
+                nodes(current)[k]["state"] == "running" and nodes(current)[k]["step"]
+                for k in ("METHOD", "BASELINE")
+            ):
+                out["live"] = current
+                break
+        check("live" in out, "PARALLEL_PROGRESS_MISSING")
+    else:
+        time.sleep(5)
+        wf("pause", fid)
+        out["live"] = wf("reconcile", fid)
+        wf("continue", fid)
     iid = segment(wait())
     auth = grant(db, info, args.temporary_peer_keys)
     try:
@@ -203,14 +218,16 @@ def run(args):
             auth["config"],
         )
         opts = [iid, "--migration", p["id"], "--digest", p["plan_digest"]]
-        wf("copy", *opts, error="APPROVAL_REQUIRED")
+        if not compare:
+            wf("copy", *opts, error="APPROVAL_REQUIRED")
         check(wf("copy", *opts, "--approve")["status"] == "ready", "COPY")
     finally:
         peer.revoke(db, auth)
     os.environ["YULONG_ALLOWED_RESOURCES"] = "a"
     cli("resource", "refresh", "b", error="RESOURCE_DENIED")
     cli("checkpoint", "verify", p["checkpoint_id"], "--resource", "a")
-    wf("resume-run", *opts, error="APPROVAL_REQUIRED")
+    if not compare:
+        wf("resume-run", *opts, error="APPROVAL_REQUIRED")
     wf("resume-run", *opts, "--approve")
     cli("controller", "tick", "--execution", fid)
     wait()
@@ -223,8 +240,9 @@ def run(args):
         "--evidence",
         "equal-six-states",
     )
+    out["core"] = timer.finish()
     end(db, info, fid, out, start)
 
 
 if __name__ == "__main__":
-    run(lab.options())
+    run(lab.options(comparison=True))

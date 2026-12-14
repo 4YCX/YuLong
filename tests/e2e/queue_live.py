@@ -79,6 +79,22 @@ def run(args):
         v = controller.tick(db, fid)
     a, b, later = v["nodes"]
     check(a["state"] == "uncertain" and b["state"] == "running", "ACK_TEST")
+
+    def direct(node, request, error=None):
+        return lab.cli(
+            db,
+            "run",
+            "start",
+            "--experiment",
+            node["experiment_id"],
+            "--workspace",
+            node["binding_id"],
+            "--request-id",
+            request,
+            error=error,
+        )
+
+    direct(a, "conflict-with-reservation", error="RESOURCE_CAPACITY")
     obs = lab.cli(db, "workflow", "reconcile", fid)
     check(all(n["state"] == "running" for n in obs["nodes"][:2]), "NO_OVERLAP")
     queue.transition(db, fid, "pause")
@@ -124,7 +140,24 @@ def run(args):
         x["attempt_no"] == 2 and x["state"] == "succeeded" and g["state"] == "ready",
         "RETRY_FAILED",
     )
+    managed = job("a", "standalone", 0.4)
+    original = direct(managed, "direct-one")
+    direct(managed, "direct-two", error="RESOURCE_CAPACITY")
+    same = direct(managed, "direct-one")
+    check(same["id"] == original["id"], "DUPLICATE_RUN")
+    for _ in range(25):
+        if same["execution_state"] == "succeeded":
+            break
+        time.sleep(0.4)
+        same = lab.cli(db, "run", "refresh", original["id"])
+    check(
+        same["execution_state"] == "succeeded"
+        and len(db.rows("SELECT id FROM run")) == 7,
+        "DIRECT_CAPACITY",
+    )
     result = dict(
+        direct_conflicts=2,
+        stable_request=True,
         ack="unknown",
         reobserved=2,
         repeated_runs=0,

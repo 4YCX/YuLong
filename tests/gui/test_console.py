@@ -136,3 +136,26 @@ def test_scale(app, tmp_path):
     QTest.qWait(200)
     print(json.dumps(dict(**d.stats(), samples=samples, p95_ms=sorted(samples)[18])))
     d.close()
+
+
+def test_restore_selected_project_and_execution(app, tmp_path):
+    db = DB(tmp_path)
+    db.project("first")
+    spec = graph(db)
+    rev = plans.save(db, "demo", spec)
+    older = plans.plan(db, rev["id"])
+    plans.plan(db, rev["id"])
+    d = Driver(tmp_path)
+    d.pick(d.w, "projects", db.get("project", "demo")["id"])
+    d.idle()
+    d.pick(d.w, "executions", older["id"])
+    d.idle()
+    assert d.w.fid == older["id"]
+    d.close()
+    d = Driver(tmp_path)
+    try:
+        assert d.w.pid == db.get("project", "demo")["id"]
+        assert d.w.fid == older["id"]
+        assert not d.w.timer.isActive()
+    finally:
+        d.close()
