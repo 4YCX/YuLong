@@ -74,3 +74,7 @@ S0 继 88bfcf8。基线与远端一致，Ubuntu 24.04.5 Wayland/XWayland 2160×1
 2. 私有 yulong-phase03 数据目录内 latest-closeout 指向本轮证据。delivery.json 记录交付 HEAD。source-* 与 cold-* 保存 JUnit，control、fault、desktop 和 wheel-desktop 保存独立实测，三路径各有 3 个对照目录。cleanup.json 与 final.scan 记录复查。不要把原件提交到 Git。
 3. 本机 preview.sh 使用隔离的 demo 历史副本和 GUI 冷安装环境，调度关闭。两次实际开窗确认 4 节点完成、3 个 Run、恢复已验证但字节不可用。真实复跑须另建状态和已核验的授权会话，不能复用清理后的互访配置。
 4. 收束分支已推送。创建 PR 与合并须另获授权。Phase 04 尚未启动，可从版本化计划、逻辑 ID、事件、真实观测与分级交接接口评审下一阶段设计。
+
+## Phase 04 · codex/phase04 · 0.0.4
+
+- S0 · 继承 2721605，与远端一致。设计哈希匹配，基线 baseline.xml 66/66、baseline-ui.xml Wayland 4/4，ruff 通过。用户已授权复核上一轮两台测试机，本期另验实例。下一步为 12 页 Shell。
