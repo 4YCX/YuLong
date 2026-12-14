@@ -38,6 +38,7 @@ HINTS = {
     "PRIVATE_DIRECTORY_REQUIRED": "Use a dedicated state directory owned by you with mode 0700.",
     "TARGET_CONFLICT": "Select another target. Existing data was not overwritten.",
     "INSPECT_REQUIRED": "Run resource inspect for the resource first.",
+    "RESOURCE_CAPACITY": "Declared slot budget is full; wait for active runs or adjust with 'yulong resource capacity'.",
 }
 
 

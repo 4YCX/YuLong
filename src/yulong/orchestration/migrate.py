@@ -62,6 +62,7 @@ def validated(db, iid, pid, sha):
     )
     check(snap["id"] == p["snapshot_id"], "PLAN_STALE")
     resource = db.get("resource", d["resource_id"])
+    check(resource["connectivity"] != "identity_mismatch", "HOST_IDENTITY_MISMATCH")
     check(
         resource["lifecycle"] == "registered"
         and resource["identity_evidence"] == d["target_identity"]

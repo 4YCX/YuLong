@@ -77,12 +77,19 @@ def test_workflow_migration_approval(lab, tmp_path):
         recovery.apply(lab, pid, True)
     with pytest.raises(Error, match="MIGRATION_BLOCKED"):
         migrate.decide(lab, iid, pid, sha, "resume-run", True)
+    before = lab.rows("SELECT id FROM run ORDER BY rowid")
+    assert len(before) == 2  # fixture run and workflow segment
     assert migrate.decide(lab, iid, pid, sha, "copy", True)["status"] == "ready"
+    assert controller.tick(lab, fid)["nodes"][0]["state"] == "needs_recovery"
+    assert lab.rows("SELECT id FROM run ORDER BY rowid") == before
+    assert not lab.rows("SELECT id FROM run WHERE migration_id=?", pid)
+    assert not lab.rows("SELECT id FROM attempt WHERE migration_id=?", pid)
     with pytest.raises(Error, match="WORKFLOW_APPROVAL_REQUIRED"):
         recovery.resume(lab, pid, True)
     with pytest.raises(Error, match="APPROVAL_REQUIRED"):
         migrate.decide(lab, iid, pid, sha, "resume-run", False)
     migrate.decide(lab, iid, pid, sha, "resume-run", True)
-    assert len(lab.rows("SELECT id FROM run")) == 2
+    assert controller.tick(lab, fid, reconcile=True)["busy"] == 1
+    assert lab.rows("SELECT id FROM run ORDER BY rowid") == before
     controller.tick(lab, fid)
     assert finish(lab, fid)[0]["blocker"] == "RECOVERY_UNVERIFIED"

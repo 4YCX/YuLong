@@ -1,3 +1,5 @@
+import json
+from threading import Barrier
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -5,6 +7,7 @@ from concurrent.futures import ThreadPoolExecutor
 import pytest
 
 from test_workspace_v2 import repository
+from test_execution import wait
 from yulong import execution, experiments
 from yulong.db import DB
 from yulong.core import Error, now
@@ -238,3 +241,96 @@ def test_no_progress_not_a_success(lab, tmp_path):
     a, b = finish(lab, fid)
     assert a["step"] is None and a["state"] == "failed" and a["exit_code"] == 0
     assert b["state"] == "waiting_dependency"
+
+
+def test_direct_cli_capacity_and_idempotency(lab, tmp_path):
+    fid = flow(lab, tmp_path / "src")
+    n = q.items(lab, fid)[0]
+    first = execution.start(lab, n["experiment_id"], n["binding_id"], "direct-1")
+    assert q.budget(lab, n["resource_id"])["used"] == 1
+    with pytest.raises(Error, match="RESOURCE_CAPACITY"):
+        execution.start(lab, n["experiment_id"], n["binding_id"], "direct-2")
+    assert (
+        execution.start(lab, n["experiment_id"], n["binding_id"], "direct-1")["id"]
+        == first["id"]
+    )
+    assert q.snapshot(lab, fid)["nodes"][0]["state"] == "waiting_capacity"
+    assert wait(lab, first["id"])["execution_state"] == "succeeded"
+    q.capacity(lab, n["resource_id"], 2)
+    r1 = execution.start(lab, n["experiment_id"], n["binding_id"], "direct-3")
+    r2 = execution.start(lab, n["experiment_id"], n["binding_id"], "direct-4")
+    with pytest.raises(Error, match="RESOURCE_CAPACITY"):
+        q.capacity(lab, n["resource_id"], 1)
+    for rid in (r1["id"], r2["id"]):
+        assert wait(lab, rid)["execution_state"] == "succeeded"
+    q.capacity(lab, n["resource_id"], 1)
+    assert c.tick(lab, fid, reconcile=True)["nodes"][0]["state"] == "ready"
+    assert not lab.rows("SELECT id FROM attempt")
+    assert c.tick(lab, fid)["busy"] == 1
+    assert finish(lab, fid)[0]["state"] == "succeeded"
+
+
+def test_frozen_revision_and_identity_fence(lab, tmp_path):
+    fid = flow(lab, tmp_path / "src")
+    f1 = lab.get("flow", fid)
+    rev1 = lab.get("revision", f1["revision_id"])
+    spec = json.loads(rev1["spec"])
+    rev2 = plans.save(lab, "demo", dict(spec, max_parallel=2))
+    f2 = plans.plan(lab, rev2["id"])
+    with pytest.raises(Error, match="PLAN_STALE"):
+        plans.approve(lab, f2["id"], f1["digest"])
+    assert lab.get("flow", fid)["state"] == "active"
+    with lab.tx():
+        lab.change(
+            "resource",
+            q.items(lab, fid)[0]["resource_id"],
+            connectivity="identity_mismatch",
+        )
+    att = q.admit(lab, fid, 1)[0]
+    with pytest.raises(Error, match="HOST_IDENTITY_MISMATCH"):
+        c.guard(
+            lab,
+            att["id"],
+            q.items(lab, fid)[0]["experiment_id"],
+            q.items(lab, fid)[0]["resource_id"],
+            att["request_id"],
+        )
+    assert not lab.rows("SELECT id FROM run")
+
+
+def test_direct_race_and_reservation(lab, tmp_path, monkeypatch):
+    """Two connections both finish preflight before competing for the last slot."""
+    fid = flow(lab, tmp_path / "src")
+    n = q.items(lab, fid)[0]
+    barrier = Barrier(2, timeout=10)
+    real = bindings.validate
+
+    def sync(*args):
+        result = real(*args)
+        barrier.wait()
+        return result
+
+    def start(key):
+        db = DB(tmp_path)
+        try:
+            return execution.start(db, n["experiment_id"], n["binding_id"], key)["id"]
+        except Error as e:
+            return e.code
+        finally:
+            db.conn.close()
+
+    with monkeypatch.context() as patch, ThreadPoolExecutor(2) as pool:
+        patch.setattr(bindings, "validate", sync)
+        results = list(pool.map(start, ["direct-a", "direct-b"]))
+    runs = lab.rows("SELECT id FROM run")
+    used = q.budget(lab, n["resource_id"])["used"]
+    assert q.snapshot(lab, fid)["nodes"][0]["state"] == "waiting_capacity"
+    for r in runs:
+        assert wait(lab, r["id"])["execution_state"] == "succeeded"
+    assert (len(runs), used, results.count("RESOURCE_CAPACITY")) == (1, 1, 1)
+    assert q.admit(lab, fid, 1)
+    assert start("direct-c") == "RESOURCE_CAPACITY"
+    assert len(lab.rows("SELECT id FROM run")) == 1
+    assert q.budget(lab, n["resource_id"])["reserved"] == 1
+    c.tick(lab, fid)
+    assert finish(lab, fid)[0]["state"] == "succeeded"

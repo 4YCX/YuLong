@@ -58,7 +58,7 @@ S0 决定沿用原 argparse、--state-dir 与 --json 契约。新增 workflow �
 
 0.0.3 的 init 仍返回 schema=1，database_version=3。workflow import --project NAME --spec FILE 每次建立新版本，同名归入同一工作流。workflow show WORKFLOW、validate REVISION、plan REVISION [--request-id KEY]、approve EXECUTION --digest SHA。plan 仅创建本地计划，digest 是该输出的摘要。规格为 UTF-8 JSON，最多 128 KiB、200 节点和 1000 条边。完成契约当前仅支持 manual_approval（用于 manual_gate）与 experiment_target（用于 managed_experiment），segment_target 暂缓实现。按优先级降序、再按导入顺序排序。
 
-resource capacity ALIAS --slots 1 设置全局本地预算。手工 run add 可带 --slots N（默认 0）。workflow start EXECUTION 只激活；controller tick --execution EXECUTION [--workers 2] 推进一轮，controller run --execution EXECUTION --interval 3 持续到暂停、成功或手工退出。workflow status|queue|pause|continue|reconcile EXECUTION。reconcile 只对账，未知不会发新请求。workflow gate NODE_EXECUTION --approve --evidence REF 记录声明，node-retry 或 node-cancel NODE_EXECUTION --approve 明确重试或取消。活跃取消后要再刷新确认退出。工作流只推进所选 execution。
+resource capacity ALIAS --slots 1 设置全局本地预算。手工 run add 可带 --slots N（默认 0）。在同一本地数据库内，controller.guard 对直接 `run start` 在写锁内校验 `used + 1 <= max_managed_slots`，工作流预留时按节点槽位计入，启动前复查 `used <= capacity`（同一 `request_id` 重复刷新保持幂等，不中断既有运行）；该预算仅约束本机数据库，不代表 GPU 独占或跨数据库进程隔离。workflow start EXECUTION 只激活；controller tick --execution EXECUTION [--workers 2] 推进一轮，controller run --execution EXECUTION --interval 3 持续到暂停、成功或手工退出。workflow status|queue|pause|continue|reconcile EXECUTION。reconcile 只对账，未知不会发新请求。workflow gate NODE_EXECUTION --approve --evidence REF 记录声明，node-retry 或 node-cancel NODE_EXECUTION --approve 明确重试或取消。活跃取消后要再刷新确认退出。工作流只推进所选 execution。
 
 ### Phase 03 只读视图与恢复
 

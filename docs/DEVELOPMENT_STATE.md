@@ -51,8 +51,14 @@ S0 继 88bfcf8。基线与远端一致，Ubuntu 24.04.5 Wayland/XWayland 2160×1
 - S5 继 a22bc1d。补齐 `process_started_at`、无进度/步数倒退拦截、`PLAN_STALE`、工作流审批约束与 [桌面指南](GUI_GUIDE.md)。`ruff`、62 项单元与集成测试、3 项 Wayland GUI 通过；真实 Wayland 双机主流程（`desktop_live.py` 52.609 s，并行重叠 7.323 s，B→A 直传 9,596 B 禁访 B 恢复 30→31→100）、CLI 对照（`phase03.py` 43.057 s）、双机故障工作流（`queue_live.py` 13.951 s，6 Run）与 Git+SSH 辅助对照（`control.py` B→A 分步 10,738 ms）均通过并清理。
 - S6 验收完成。以 `65afd93` 构建 `yulong_infra-0.0.3-py3-none-any.whl`（90,664 B，SHA-256 `0d45d096ec3f978228f8fbc2957178d3633dbfff8255a20f289f42c1ffb9f6fe`）。无 Qt 依赖 `s6-venv-cli` 冷安装验证 `yulong gui --json` 返回 `GUI_UNAVAILABLE` 且 62 项单元与集成测试全部通过（54.72 s）；`[gui]` 冷安装 `s6-venv-gui` 通过真实 Wayland 3 项 GUI 自动化（14.80 s）并复跑双机桌面主流程（`desktop_live.py` 50.078 s，并行重叠 7.115 s，清理已复核）。Phase 03 矩阵共 **23 PASS、0 FAIL、0 BLOCKED、1 NOT_RUN**（P3-T24 独立第二 Agent 接力未单独授权）。详见 [Phase 03 报告](../reports/validation/phase03.md)、[矩阵](../reports/validation/phase03.json) 与 [交接](../reports/validation/phase03-handoff.json)。
 
-## Phase 03 交接（本地待推送）
+## Phase 03 首次交接（历史快照）
 
 1. 当前分支为 `phase03`，测试目标代码提交为 `65afd9305e1df7e124d8a1c6dd53f38af97dd8d4`（S6 报告另行提交，未修改核心代码与测试逻辑），尚未向 GitHub 推送，待用户明确授权后同步。
 2. 私有证据位于本机用户数据目录 `yulong-phase03`，含 `s6-dist` wheel、`s6-venv-cli` / `s6-venv-gui` 冷安装环境、`s6-wheel-cli.xml`、`s6-wheel-gui.xml`、`s5-*` 与 `s6-gui-live` 会话日志、快照和数据库；实机测试目录与临时授权均已清理并复核。
 3. 下一步按用户授权处理远端同步，随后可在既有稳定逻辑 ID、事件流与只读投影 DTO 基础上评估 Phase 04 受控项目记忆。
+
+## Phase 03.1 收束 · phase03-closeout
+
+- R0 远端只读核对 2026-12-14。main 88bfcf8，phase03 c9ef8cc，差异 0/7，未合并。原 65afd93 与 S6、R1 的 src 文件和原 wheel 一致。私有 closeout-baseline 记录 62+3 通过。接手 8c152de 及 6 个修改文件和新增 ADR 013，保留原始差异。在隔离目录复跑接手工作区 63 通过 2 失败，offscreen 3 通过。
+- R1 8c152de 补契约负例与架构。本次修订同步信息、S3 完整 SHA 和先前误写的等价对照状态。旧矩阵的 23 PASS 只代表历史报告。对账不派发，恢复还须实际调度。
+- R2 见 ADR 013。复现并验证直接受管启动在同一库内的预算加固。修正仅对账未派发及夹具已有 Run 的断言。21 项定向通过。下一步为实际桌面复核、等价对照和冷装。保持原版号及数据库版本，不推送合并。

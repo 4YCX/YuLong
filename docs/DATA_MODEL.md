@@ -18,9 +18,9 @@ schema v1 见 src/yulong/db/__init__.py，SQLite user_version 在 BEGIN IMMEDIAT
 
 ## user_version 3
 
-在写锁（`BEGIN IMMEDIATE`）内做含 WAL 的 `before-v3-*.sqlite3` 备份并校验后增量升级，见 [src/yulong/db/v3.py](src/yulong/db/v3.py) 与 ADR 009。
+在写锁（`BEGIN IMMEDIATE`）内做含 WAL 的 `before-v3-*.sqlite3` 备份并校验后增量升级，见 [src/yulong/db/v3.py](../src/yulong/db/v3.py) 与 ADR 009。
 
 - resource 新增 `max_managed_slots`（默认 1，范围 1–64）；run 新增 `declared_slots`（默认 0），不覆盖既有 `task.status` 手工语义。
 - `workflow` 在项目内按名称唯一；`revision` 保存不可变 DAG 规格与摘要；`node` 和 `edge` 通过 `(revision_id, id/key)` 复合外键约束版本一致性与无自环。
-- `flow` 记录批准计划、摘要、幂等 `request_id` 与整体状态；`item` 对应节点执行实例与阻塞/观测；`attempt` 通过部分唯一索引限制单节点同时至多一个活动尝试并关联 `run_id` 或 `migration_id`；`reservation` 通过 `released_at IS NULL` 部分唯一索引约束跨项目全局槽位预算。
+- `flow` 记录批准计划、摘要、幂等 `request_id` 与整体状态；`item` 对应节点执行实例与阻塞/观测；`attempt` 通过部分唯一索引限制单节点同时至多一个活动尝试并关联 `run_id` 或 `migration_id`；`reservation` 通过 `released_at IS NULL` 部分索引加速查找有效占用。跨项目容量在 BEGIN IMMEDIATE 事务内按槽位求和检查。
 - `approval` 记录计划批准、人工门控与工作流迁移双审批；`controller` 记录当前执行控制器属主、代数（generation）与心跳；`guard_*` 触发器保护不可变计划与标识外键不被改写或删除。

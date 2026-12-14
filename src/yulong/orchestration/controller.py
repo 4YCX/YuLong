@@ -45,6 +45,9 @@ def claim(db, fid):
 
 def guard(db, attempt_id, eid, rid, key):
     """Final local fence inside execution.start's Run insertion transaction."""
+    r = db.get("resource", rid)
+    check(r["lifecycle"] == "registered", "RESOURCE_INACTIVE")
+    check(r["connectivity"] != "identity_mismatch", "HOST_IDENTITY_MISMATCH")
     if not attempt_id:
         check(
             not key.startswith("wf-")
@@ -52,9 +55,7 @@ def guard(db, attempt_id, eid, rid, key):
             "REQUEST_CONFLICT",
         )
         pool = queue.budget(db, rid)
-        check(
-            not pool["reserved"] or pool["used"] < pool["capacity"], "RESOURCE_CAPACITY"
-        )
+        check(pool["used"] + 1 <= pool["capacity"], "RESOURCE_CAPACITY")
         return
     a = db.get("attempt", attempt_id)
     i = db.get("item", a["item_id"])
@@ -74,8 +75,6 @@ def guard(db, attempt_id, eid, rid, key):
     )
     pool = queue.budget(db, rid)
     check(pool["used"] <= pool["capacity"], "RESOURCE_CAPACITY")
-    r = db.get("resource", rid)
-    check(r["lifecycle"] == "registered", "RESOURCE_INACTIVE")
     document = json.loads(f["plan"])
     exp = db.get("experiment", eid)
     from yulong.workspace.bindings import digest

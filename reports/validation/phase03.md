@@ -1,6 +1,6 @@
 # YuLong Phase 03 Development Report
 
-> **修订说明（Phase 03.1 定向复审，2026-12-14）**：本文件保留 Phase 03 首次收口（`phase03` 分支 `c9ef8cc`）的历史记录；后续复审修复、等价四节点 DAG 对照与最终核验结论见 [phase03-closeout.md](phase03-closeout.md) 及 [phase03-closeout-compare.json](phase03-closeout-compare.json)。修正三处事实口径：（1）第 3 节所列 `segment_target` 尚未在代码中实现（当前仅支持 `manual_approval` 与 `experiment_target`，`segment_target` 暂缓）；（2）第 1 节“未推送远端”为首次提交前状态，随后 `origin/phase03` 已推送至 `c9ef8cc`；（3）第 10 节 `control.py` 仅覆盖 B→A 迁移辅助对照，完整等价四节点 DAG 对照已于 Phase 03.1 补齐。
+> **修订说明（Phase 03.1 定向复审，2026-12-14）**：本文件保留 Phase 03 首次收口（`phase03` 分支 `c9ef8cc`）的历史记录；后续复审修复、等价四节点 DAG 对照与最终核验结论见 [phase03-closeout.md](phase03-closeout.md) 及 [phase03-closeout-compare.json](phase03-closeout-compare.json)。修正三处事实口径：（1）第 3 节所列 `segment_target` 尚未在代码中实现（当前仅支持 `manual_approval` 与 `experiment_target`，`segment_target` 暂缓）；（2）第 1 节“未推送远端”为首次提交前状态，随后 `origin/phase03` 已推送至 `c9ef8cc`；（3）第 10 节 `control.py` 仅覆盖 B→A 迁移辅助对照，原报告未包含等价四节点 DAG 对照，P3-T23 在 Phase 03.1 另行判定。
 
 2026-12-14 · **Phase 03 必验项全部通过（23 PASS，0 FAIL，0 BLOCKED，1 NOT_RUN）**。在两台已授权独立 Linux 实例与本机 Ubuntu 24.04.5 Wayland 桌面会话上，完成四节点 DAG 并行调度、断联保留、故障重试、工作流内双审批迁移恢复（30→31→100）、GUI/CLI/Git+SSH 对照，以及无 GUI 依赖 CLI 与 `[gui]` 独立 wheel 冷安装双机复跑。可选的独立第二 Agent 接力（P3-T24）未获单独授权，标注 `NOT_RUN`。
 
@@ -28,8 +28,8 @@
 
 ## 3. Workflow DAG、计划版本、分配与容量模型
 
-- **DAG 与计划冻结**：[plans.py](../../src/yulong/orchestration/plans.py) 与 GUI 编辑器共享 JSON 校验 schema（UTF-8 JSON 上限 128 KiB、200 节点、1000 边），支持 `manual_gate`（`manual_approval`）与 `managed_experiment`（`experiment_target` / `segment_target`）。Kahn 拓扑排序拒绝环路、自环、重复键与跨项目引用；按优先级降序与声明顺序稳定排队。修改图、实验、绑定或容量后，旧批准立即因 `PLAN_STALE` 失效。
-- **分配与容量预算**：`resource.max_managed_slots` 默认 1；跨项目通过 `reservation(released_at IS NULL)` 部分唯一索引统计占用；旧 CLI 直接 `run start` 通过 `controller.guard` 纳入容量边界并在冲突时拒绝，未登记外部进程仅记录 `declared_slots` 声明值，不宣称全系统 GPU 独占。主机身份异常触发 `HOST_IDENTITY_MISMATCH` 阻塞。
+- **DAG 与计划冻结**：[plans.py](../../src/yulong/orchestration/plans.py) 与 GUI 编辑器共享 JSON 校验 schema（UTF-8 JSON 上限 128 KiB、200 节点、1000 边），支持 `manual_gate`（`manual_approval`）与 `managed_experiment`（`experiment_target`）。Kahn 拓扑排序拒绝环路、自环、重复键与跨项目引用；按优先级降序与声明顺序稳定排队。新修订不能沿用旧批准。原修订的冻结目标仍有效时可继续执行。
+- **分配与容量预算**：`resource.max_managed_slots` 默认 1；跨项目通过 `reservation(released_at IS NULL)` 部分索引查找占用，在写事务内检查预算；旧版直接启动在没有工作流预留时可能超配，收束版由 ADR 013 调整，未登记外部进程仅记录 `declared_slots` 声明值，不宣称全系统 GPU 独占。主机身份异常触发 `HOST_IDENTITY_MISMATCH` 阻塞。
 
 ## 4. Controller 状态机、幂等、并发与崩溃恢复证据
 
@@ -112,6 +112,6 @@
 
 ## 12. 技术决策与规格差异、风险、Phase 04 接手入口
 
-- **关键决策与差异**：全部结构化决策见 [ADR 008–012](../../docs/decisions/008-phase03.md)：沿用 `argparse` + SQLite + 标准库（无 HTTP 服务、无常驻守护进程）；GUI 仅在窗口激活期间以 2.5 s 定时器触发 `controller tick`；`workflow migrate / copy / sync-copy / resume-run` 作为工作流级封装衔接现有 `migration` 双审批契约；`tests/e2e/control.py` 因目标端已有授权文件限制，在辅助对照中按 `replay-b → replay-a` 拓扑运行。
+- **关键决策与差异**：全部结构化决策见 [ADR 008–012](../../docs/decisions/008-phase03.md)：沿用 `argparse` + SQLite + 标准库（无 HTTP 服务、无常驻守护进程）；GUI 仅在窗口激活期间以 2.5 s 定时器触发 `controller tick`；`workflow migrate / copy / sync-copy / resume-run` 作为工作流级封装衔接现有 `migration` 双审批契约；`tests/e2e/control.py` 因目标端已有授权文件限制，在辅助对照中按 `B → A` 拓扑运行。
 - **边界与风险**：`YULONG_ALLOWED_RESOURCES` 仅用于控制器应用层测试隔离，不提供系统级沙箱；训练示例固定使用确定性 CPU `float64` 路径，未验证 GPU/多卡分布式或 `relay` 偏移续传；未授权推送到远端仓库（目前仅保留在本地 `phase03` 分支）。
 - **Phase 04 接手入口**：核心代码测试提交为 `65afd9305e1df7e124d8a1c6dd53f38af97dd8d4`；本机私有全套 JUnit、截图、数据库与冷安装环境位于用户数据目录的 `yulong-phase03`；后续可先按用户授权推送 `phase03` / 合并，并在保留稳定逻辑 ID、事件流与只读投影 DTO 的基础上规划 Phase 04 受控项目记忆。
