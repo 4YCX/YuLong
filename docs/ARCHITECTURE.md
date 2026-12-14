@@ -1,21 +1,22 @@
-# 架构 · 0.0.2
+# 架构 · 0.0.3
 
-本地 CLI 将明确请求交给 Python 服务。SQLite 保存用户私有的元数据、意图、事件和单次观测。普通运行只需要标准库、Git、OpenSSH 和目标 Python。训练示例在目标解释器中使用已有 PyTorch。启动器随 SSH 操作临时传输，无需安装服务。
+本地 CLI 与可选 Qt 桌面控制台均将明确请求交给 Python 领域服务。SQLite（`user_version=3`）在本地保存用户私有的元数据、工作流计划、调度意图、事件和单次观测。无头 CLI 仅依赖标准库、Git、OpenSSH 与目标 Python；可选桌面端通过 `PySide6-Essentials` 子进程调用 `python -I -m yulong.cli --json`，不维护第二套状态，也不启动 HTTP 服务或常驻守护进程。
 
 | 服务 | 持久证据与责任 |
 | --- | --- |
-| db、resources、transport | 事务与升级，资源身份、生命周期、连接结果，固定命令和结构化参数 |
+| db、resources、transport | 事务与 v1/v2/v3 升级（`before-v3` WAL 备份），资源身份、生命周期、连接结果，固定命令和结构化参数 |
 | workspace、experiments | 显式工作目录、不可变快照与解释器清单、任务和版本化实验定义 |
-| execution | 提交启动意图，远端监督进程创建独立组并记录状态，控制器重新观测 |
-| artifacts、checkpoints | 远端全量 SHA-256、位置和集合契约，训练验证另行记录 |
-| transfers | 优先 A 直连 B，显式中转使用有界管道，受限续传及无覆盖发布 |
-| recovery | 只读远端规划，批准执行，逐步对账。ready 后再次审批并重新验证目标 |
-| reporting | 同一读事务生成项目视图。交接只公开逻辑引用和经筛选的字段 |
+| execution | 提交启动意图，远端监督进程创建独立组并记录状态，控制器重新观测与进度校验 |
+| artifacts、checkpoints | 远端全量 SHA-256、位置和集合契约，字节完整性与恢复验证分离记录 |
+| transfers | 优先 A 直连 B，显式中转使用有界管道，`direct` 受限偏移续传及无覆盖发布 |
+| recovery | 只读远端规划，批准复制与依赖准备，逐步对账，`ready` 后二次审批并复验目标 |
+| orchestration | `plans`（DAG 校验与冻结修订）、`queue`（全局 `max_managed_slots` 预算与排队）、`controller`（Linux `flock` 推进与 `guard` 最终入场检查）、`migrate`（工作流内双审批恢复衔接） |
+| reporting | 同一读事务生成 `ProjectView`、`activity` 分页时间线与经筛选的 `workflow handoff` / `handoff export` |
+| gui（可选） | 六页 Qt Widgets 工作台与 DAG 编辑器，仅在窗口开启调度期间轮询，关窗停止新派发而远端运行独立继续 |
 
-## 失败后如何判断
+## 失败与边界
 
-启动超时通过 request_id 和已提交 Run 对账。远端进程使用 UUID、nonce、PID 和启动时钟。状态不可证明时保留 unknown，禁止自动再发。只对拥有的子进程组请求停止。Run 状态和 Task 进度独立，Task 由用户更新。
-
-迁移按目标快照和具体 Artifact 生成步骤。每步用独立 ID 关联至多一次传输。中断后先 reconcile，再审批未确认的步骤。发布和训练成功分开验证。控制器离线时无法判断最新结果，服务器失联时保持历史；失去所有已知副本后无法仅凭索引恢复内容。
-
-完整路径、配置引用和命令只在私有状态中解析。活动连接、远端文件、完整训练日志和模型不会打包进 Git。隔离验证边界见安全说明与 ADR 003–007。
+- **调度与启动**：先写持久 `attempt` / `reservation` 与 `Run`，再发起 SSH；启动超时通过原 `request_id` 对账，状态不可证明时保持 `unknown` 并保留槽位，禁止自动再发。只对拥有的受管子进程组请求停止。
+- **容量与遥测**：`max_managed_slots` 是同一本地 SQLite 控制平面内用户声明的并发预算，不代表空闲 GPU 数量或物理独占锁；未接入动态 GPU 遥测，外部手工进程仅记录 `declared_slots`。
+- **完成与恢复**：工作流节点目前仅支持 `manual_approval` 与 `experiment_target`（`segment_target` 暂缓实现）；训练片段达到阶段步数进入 `needs_recovery` 而非提前解锁下游。当前训练恢复证据来自固定 CPU 确定性路径示例与 `direct` 续传，尚未外推至任意 GPU 或异构框架。
+- **迁移与隐私**：完整路径、配置引用、私有视图与命令仅在本地私有状态解析；活动连接、远端大文件、完整训练日志与模型实体不入库也不打包进 Git。安全与隔离边界见 [SECURITY.md](SECURITY.md) 与 [ADR 003–013](decisions/003-continuity.md)。

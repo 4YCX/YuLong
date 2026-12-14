@@ -1,5 +1,7 @@
 # YuLong Phase 03 Development Report
 
+> **修订说明（Phase 03.1 定向复审，2026-12-14）**：本文件保留 Phase 03 首次收口（`phase03` 分支 `c9ef8cc`）的历史记录；后续复审修复、等价四节点 DAG 对照与最终核验结论见 [phase03-closeout.md](phase03-closeout.md) 及 [phase03-closeout-compare.json](phase03-closeout-compare.json)。修正三处事实口径：（1）第 3 节所列 `segment_target` 尚未在代码中实现（当前仅支持 `manual_approval` 与 `experiment_target`，`segment_target` 暂缓）；（2）第 1 节“未推送远端”为首次提交前状态，随后 `origin/phase03` 已推送至 `c9ef8cc`；（3）第 10 节 `control.py` 仅覆盖 B→A 迁移辅助对照，完整等价四节点 DAG 对照已于 Phase 03.1 补齐。
+
 2026-12-14 · **Phase 03 必验项全部通过（23 PASS，0 FAIL，0 BLOCKED，1 NOT_RUN）**。在两台已授权独立 Linux 实例与本机 Ubuntu 24.04.5 Wayland 桌面会话上，完成四节点 DAG 并行调度、断联保留、故障重试、工作流内双审批迁移恢复（30→31→100）、GUI/CLI/Git+SSH 对照，以及无 GUI 依赖 CLI 与 `[gui]` 独立 wheel 冷安装双机复跑。可选的独立第二 Agent 接力（P3-T24）未获单独授权，标注 `NOT_RUN`。
 
 ## 1. 版本、基线、已交付功能与未完成事项

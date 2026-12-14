@@ -129,3 +129,23 @@ def test_bad_references(graph):
         f.write_text(raw)
         with pytest.raises(Error):
             plans.read_spec(f)
+
+
+def test_unsupported_completion_contract(graph):
+    db, s = graph
+    for contract in ({"type": "segment_target"}, {"type": "unknown"}):
+        bad = dict(s, nodes=[dict(s["nodes"][0], completion=contract), *s["nodes"][1:]])
+        with pytest.raises(Error, match="INVALID_GATE"):
+            plans.save(db, "demo", bad)
+    tid = s["nodes"][0]["task_id"]
+    job = dict(
+        key="j",
+        kind=plans.JOB,
+        task_id=tid,
+        experiment_id="missing",
+        completion=dict(type="segment_target"),
+    )
+    with pytest.raises(Error, match="INVALID_NODE"):
+        plans.save(db, "demo", dict(s, nodes=[job], edges=[]))
+    assert not db.rows("SELECT * FROM workflow")
+    assert not db.rows("SELECT * FROM flow")
