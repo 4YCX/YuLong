@@ -64,3 +64,11 @@ S0 继 88bfcf8。基线与远端一致，Ubuntu 24.04.5 Wayland/XWayland 2160×1
 - R2 见 ADR 013。复现并验证直接受管启动在同一库内的预算加固。修正仅对账未派发及夹具已有 Run 的断言。21 项定向通过。下一步为实际桌面复核、等价对照和冷装。保持原版号及数据库版本，不推送合并。
 - R3 继 eaf269c。Wayland 实测重启丢项目，新增选择恢复测试修复前失败、修复后通过。按 ABC / BCA / CAB 完成 9 次独立双机 DAG，PREPARE 至 COMPARE 中位数分别 32.0231、36.3307、40.6205 秒。各轮六状态与最终指标相等，9 次互访撤销、18 个远端目录在线复查均不存在。见 ADR 014。下一步按当前代码做冷装、故障及独立 GUI 双机复跑。
 - R4 验证 44fc527。源码与独立无 Qt wheel 各 66/66，offscreen、Wayland 和安装版 Wayland 各 4/4。35 个打包模块一致，lint 和格式检查通过。双机故障 7 Run，无重复。安装版桌面 42.332 s，重叠 7.009 s。13 次会话共 26 个目录及 12 次授权均已清理，68 组 PID 与出生标记无活动残留。见 ADR 015。下一步登记报告与交付状态。
+- R5 继 00ed566。P31-T01–09 与 P3-T01–23 均通过，旧 P3-T23 证据缺口已用同等 DAG 和新 wheel 补齐。真人体验 P31-T10 和独立接力 P31-T11 / P3-T24 未执行。技术验收通过，产品体验待签收。旧 phase03 已推送，收束分支仅在本地，二者均未合并。
+
+### 当前交接
+
+1. 查阅[复审报告](../reports/validation/phase03-closeout.md)、[矩阵](../reports/validation/phase03-closeout.json)、[逐轮指标](../reports/validation/phase03-closeout-compare.json)和[机器交接](../reports/validation/phase03-closeout-handoff.json)。按 ADR 013–015 区分兼容性变更、对照范围及报告 SHA。用 `git status -sb`、`git log -6 --oneline` 及 `git diff --exit-code 44fc527 HEAD -- src tests examples pyproject.toml` 核对。
+2. 私有 yulong-phase03 数据目录内 latest-closeout 指向本轮证据。delivery.json 记录交付 HEAD。source-* 与 cold-* 保存 JUnit，control、fault、desktop 和 wheel-desktop 保存独立实测，三路径各有 3 个对照目录。cleanup.json 与 final.scan 记录复查。不要把原件提交到 Git。
+3. 本机 preview.sh 使用隔离的 demo 历史副本和 GUI 冷安装环境，调度关闭。两次实际开窗确认 4 节点完成、3 个 Run、恢复已验证但字节不可用。真实复跑须另建状态和已核验的授权会话，不能复用清理后的互访配置。
+4. 远端写操作仍待授权。Phase 04 尚未启动，可从版本化计划、逻辑 ID、事件、真实观测与分级交接接口评审下一阶段设计。

@@ -47,10 +47,12 @@ python -m pip wheel . --no-deps -w "$out/wheel"
 for variant in cli gui; do
   python3 -m venv "$out/$variant"
 done
-"$out/cli/bin/python" -m pip install --find-links "$out/wheel" 'yulong-infra==0.0.3' pytest==8.3.4
-"$out/gui/bin/python" -m pip install --find-links "$out/wheel" 'yulong-infra[gui]==0.0.3' pytest==8.3.4
+package="$out/wheel/yulong_infra-0.0.3-py3-none-any.whl"
+"$out/cli/bin/python" -m pip install "$package" pytest==8.3.4
+"$out/gui/bin/python" -m pip install "${package}[gui]" pytest==8.3.4
 (
   export PATH="$out/cli/bin:$PATH"
+  export YULONG_STATE_DIR="$out/cli-state"
   python -I -c 'import yulong,importlib.util as u; print(yulong.__file__); assert u.find_spec("PySide6") is None'
   yulong init --json
   yulong doctor --json
@@ -60,6 +62,7 @@ done
   python -m pytest -q --junitxml="$out/cli.xml"
 )
 export PATH="$out/gui/bin:$PATH"
+export YULONG_STATE_DIR="$out/gui-state"
 python -I -c 'import yulong,PySide6;print(yulong.__file__,PySide6.__version__)'
 python -m pytest -sq tests/gui --junitxml="$out/gui.xml"
 ```

@@ -1,0 +1,160 @@
+{
+  "schema_version": 1,
+  "status": "PASS",
+  "blockers": [],
+  "not_run": [
+    "P31-T10",
+    "P31-T11",
+    "P3-T24"
+  ],
+  "phase": "03.1",
+  "date": "2026-12-14",
+  "version": "0.0.3",
+  "database_version": 3,
+  "json_schema": 1,
+  "branch": "phase03-closeout",
+  "baseline_commit": "c9ef8ccf84a5070866da0ff57968f7ecb3a48eef",
+  "historical_tested_commit": "65afd9305e1df7e124d8a1c6dd53f38af97dd8d4",
+  "starting_commit": "8c152defcd1e5bcba2a4c62775c6f73b02fee44d",
+  "incoming_changes": {
+    "modified": 6,
+    "new_adr": 1,
+    "preserved": true
+  },
+  "tested_commit": "44fc527e740f693f307c6c74df01f578c076ce0c",
+  "report_commit": null,
+  "report_commit_lookup": "git log -1 --format=%H -- reports/validation/phase03-closeout.md",
+  "milestones": {
+    "R1": "8c152defcd1e5bcba2a4c62775c6f73b02fee44d",
+    "R2": "eaf269ce59f6e1a255a9ede454b08f8beb946b2c",
+    "R3": "44fc527e740f693f307c6c74df01f578c076ce0c",
+    "R4": "00ed5662e2f62ebee95458fa1d883515bf683acf"
+  },
+  "github_sync": {
+    "repository": "4YCX/YuLong",
+    "checked_on": "2026-12-14",
+    "method": "git ls-remote --heads",
+    "main": "88bfcf89dcf5ebb1fd9276417c3c80f4ac870f5a",
+    "phase03": "c9ef8ccf84a5070866da0ff57968f7ecb3a48eef",
+    "phase03_tree": "2443a5d549d7a17d72f1d5e7f8fdb2de1ed2d00f",
+    "phase03_pushed": true,
+    "phase03_only_commits": 7,
+    "main_only_commits": 0,
+    "phase03_merged": false,
+    "closeout_remote_tip": null,
+    "pushed": false,
+    "merged": false,
+    "pull_request_created": false,
+    "write_authorized": false
+  },
+  "technical_acceptance": "PASS",
+  "user_experience_signoff": "NOT_RUN",
+  "summary": {
+    "P31": {
+      "PASS": 9,
+      "FAIL": 0,
+      "BLOCKED": 0,
+      "NOT_RUN": 2
+    },
+    "P3": {
+      "PASS": 23,
+      "FAIL": 0,
+      "BLOCKED": 0,
+      "NOT_RUN": 1
+    }
+  },
+  "comparison": {
+    "file": "phase03-closeout-compare.json",
+    "rounds": 3,
+    "status": "PASS",
+    "core_seconds": {
+      "gitssh": {
+        "median": 32.0231,
+        "min": 31.7959,
+        "max": 32.2392
+      },
+      "cli": {
+        "median": 36.3307,
+        "min": 35.7336,
+        "max": 38.3577
+      },
+      "gui": {
+        "median": 40.6205,
+        "min": 40.5299,
+        "max": 40.6515
+      }
+    }
+  },
+  "wheel": {
+    "name": "yulong_infra-0.0.3-py3-none-any.whl",
+    "size": 91301,
+    "sha256": "b8f0922b5e805c1c5dcdc0dc3f43bf41b1712f507a16c9a39a6b09566dba116d",
+    "verified_python_files": 35
+  },
+  "cleanup": {
+    "directory_count": 26,
+    "revoked": 12,
+    "runs": 34,
+    "missing": 18,
+    "remaining": 0,
+    "identities_rechecked": true,
+    "existing_auth_presence_unchanged": true,
+    "checked_pid_birth_pairs": 68,
+    "owned_active": 0,
+    "sessions": 13,
+    "remote_online_check": true,
+    "test_connections_closed": true,
+    "instances_released": false,
+    "post_cleanup": {
+      "resume_validation": "verified",
+      "byte_integrity": "unavailable"
+    }
+  },
+  "limitations": [
+    "同一 SQLite 内的声明容量，外部任务依赖用户声明，无跨库互斥及动态 GPU 遥测。",
+    "确定性单线程 CPU 小样例，禁访为应用层限制。未证明异构 GPU、多卡或任意框架迁移。",
+    "无 segment_target、常驻调度、relay 偏移续传。旧版 direct 偏移续传未在本轮做大文件实机重测。",
+    "最后正常关闭的窗口保存选择。复杂 JSON、可信认证与互访准备仍需终端辅助。",
+    "未测真人效率或首次认证耗时。历史验证记录不能替代清理后缺失的实体。",
+    "没有推送、创建 PR 或合并。"
+  ],
+  "next_actions": [
+    "复核交接 SHA 和 Git 差异。新远端写操作须先取得授权，再复核远端与敏感内容并走普通分支及草稿 PR。",
+    "安排自愿的真人六页体验。产品级第二 Agent 接力待单独授权。",
+    "Phase 04 以稳定 ID、事件、观测时间、版本化计划、ProjectView 和分级 handoff 为入口，单独评审记忆设计。"
+  ],
+  "report": "reports/validation/phase03-closeout.md",
+  "matrix": "reports/validation/phase03-closeout.json",
+  "entry_points": [
+    "docs/DEVELOPMENT_STATE.md",
+    "docs/TEST_PROTOCOL.md",
+    "docs/GUI_GUIDE.md",
+    "examples/phase03_demo/README.md",
+    "docs/decisions/013-capacity-guard.md",
+    "docs/decisions/014-comparison.md",
+    "docs/decisions/015-delivery.md"
+  ],
+  "tests": {
+    "source_core": 66,
+    "headless_wheel": 66,
+    "offscreen": 4,
+    "wayland": 4,
+    "wheel_wayland": 4,
+    "dual_host_sessions": 13
+  },
+  "acceptance": {
+    "P31-T01..T09": "PASS",
+    "P3-T01..T23": "PASS",
+    "P31-T10": "NOT_RUN",
+    "P31-T11": "NOT_RUN",
+    "P3-T24": "NOT_RUN"
+  },
+  "private_evidence": "Local yulong-phase03, review directory selected by latest-closeout. Use preview.sh for the isolated post-cleanup demo.",
+  "permissions": {
+    "further_remote_tests": "require verified resources and current scope",
+    "publish_or_merge": "not authorized",
+    "phase04_started": false
+  },
+  "live_artifacts": false,
+  "delivery": "local_only"
+}

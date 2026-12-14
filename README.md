@@ -26,7 +26,10 @@ pytest -q
 同一项目可在本地建立版本化任务依赖图（DAG），按服务器并发槽位预算在多台已授权机器上并行派发受管实验，并在本地统一投影与可选 Qt 桌面窗口中观察真实进度、阻塞原因、日志尾部与事件时间线；分段训练需要换机续跑时，仍在工作流内执行双审批迁移与目标复验。
 
 - [四节点 CPU 连续性示例](examples/phase03_demo/README.md) · [桌面指南](docs/GUI_GUIDE.md)
+- [Phase 03.1 收束复审](reports/validation/phase03-closeout.md) · [验收矩阵](reports/validation/phase03-closeout.json) · [等价对照](reports/validation/phase03-closeout-compare.json) · [接手入口](reports/validation/phase03-closeout-handoff.json)
 - [Phase 03 报告与开发记录](reports/validation/phase03.md) · [ADR 008–012](docs/decisions/008-phase03.md)
+
+收束版沿用 0.0.3。直接受管启动与工作流共用同一状态库内的槽位预算，外部占用需手工声明。桌面正常退出后记住项目和执行，重新打开不会自动派发。三路径双机对照验证了固定 CPU 示例的结果一致性，真人操作体验仍待签收。
 
 ## 验证实验连续性
 

@@ -1,0 +1,1226 @@
+{
+  "schema_version": 1,
+  "status": "PASS",
+  "blockers": [],
+  "not_run": [
+    "P31-T10",
+    "P31-T11",
+    "P3-T24"
+  ],
+  "phase": "03.1",
+  "date": "2026-12-14",
+  "version": "0.0.3",
+  "database_version": 3,
+  "json_schema": 1,
+  "branch": "phase03-closeout",
+  "baseline_commit": "c9ef8ccf84a5070866da0ff57968f7ecb3a48eef",
+  "historical_tested_commit": "65afd9305e1df7e124d8a1c6dd53f38af97dd8d4",
+  "starting_commit": "8c152defcd1e5bcba2a4c62775c6f73b02fee44d",
+  "incoming_changes": {
+    "modified": 6,
+    "new_adr": 1,
+    "preserved": true
+  },
+  "tested_commit": "44fc527e740f693f307c6c74df01f578c076ce0c",
+  "report_commit": null,
+  "report_commit_lookup": "git log -1 --format=%H -- reports/validation/phase03-closeout.md",
+  "milestones": {
+    "R1": "8c152defcd1e5bcba2a4c62775c6f73b02fee44d",
+    "R2": "eaf269ce59f6e1a255a9ede454b08f8beb946b2c",
+    "R3": "44fc527e740f693f307c6c74df01f578c076ce0c",
+    "R4": "00ed5662e2f62ebee95458fa1d883515bf683acf"
+  },
+  "github_sync": {
+    "repository": "4YCX/YuLong",
+    "checked_on": "2026-12-14",
+    "method": "git ls-remote --heads",
+    "main": "88bfcf89dcf5ebb1fd9276417c3c80f4ac870f5a",
+    "phase03": "c9ef8ccf84a5070866da0ff57968f7ecb3a48eef",
+    "phase03_tree": "2443a5d549d7a17d72f1d5e7f8fdb2de1ed2d00f",
+    "phase03_pushed": true,
+    "phase03_only_commits": 7,
+    "main_only_commits": 0,
+    "phase03_merged": false,
+    "closeout_remote_tip": null,
+    "pushed": false,
+    "merged": false,
+    "pull_request_created": false,
+    "write_authorized": false
+  },
+  "technical_acceptance": "PASS",
+  "user_experience_signoff": "NOT_RUN",
+  "summary": {
+    "P31": {
+      "PASS": 9,
+      "FAIL": 0,
+      "BLOCKED": 0,
+      "NOT_RUN": 2
+    },
+    "P3": {
+      "PASS": 23,
+      "FAIL": 0,
+      "BLOCKED": 0,
+      "NOT_RUN": 1
+    }
+  },
+  "comparison": {
+    "file": "phase03-closeout-compare.json",
+    "rounds": 3,
+    "status": "PASS",
+    "core_seconds": {
+      "gitssh": {
+        "median": 32.0231,
+        "min": 31.7959,
+        "max": 32.2392
+      },
+      "cli": {
+        "median": 36.3307,
+        "min": 35.7336,
+        "max": 38.3577
+      },
+      "gui": {
+        "median": 40.6205,
+        "min": 40.5299,
+        "max": 40.6515
+      }
+    }
+  },
+  "wheel": {
+    "name": "yulong_infra-0.0.3-py3-none-any.whl",
+    "size": 91301,
+    "sha256": "b8f0922b5e805c1c5dcdc0dc3f43bf41b1712f507a16c9a39a6b09566dba116d",
+    "verified_python_files": 35
+  },
+  "cleanup": {
+    "directory_count": 26,
+    "revoked": 12,
+    "runs": 34,
+    "missing": 18,
+    "remaining": 0,
+    "identities_rechecked": true,
+    "existing_auth_presence_unchanged": true,
+    "checked_pid_birth_pairs": 68,
+    "owned_active": 0,
+    "sessions": 13,
+    "remote_online_check": true,
+    "test_connections_closed": true,
+    "instances_released": false,
+    "post_cleanup": {
+      "resume_validation": "verified",
+      "byte_integrity": "unavailable"
+    }
+  },
+  "limitations": [
+    "同一 SQLite 内的声明容量，外部任务依赖用户声明，无跨库互斥及动态 GPU 遥测。",
+    "确定性单线程 CPU 小样例，禁访为应用层限制。未证明异构 GPU、多卡或任意框架迁移。",
+    "无 segment_target、常驻调度、relay 偏移续传。旧版 direct 偏移续传未在本轮做大文件实机重测。",
+    "最后正常关闭的窗口保存选择。复杂 JSON、可信认证与互访准备仍需终端辅助。",
+    "未测真人效率或首次认证耗时。历史验证记录不能替代清理后缺失的实体。",
+    "没有推送、创建 PR 或合并。"
+  ],
+  "next_actions": [
+    "复核交接 SHA 和 Git 差异。新远端写操作须先取得授权，再复核远端与敏感内容并走普通分支及草稿 PR。",
+    "安排自愿的真人六页体验。产品级第二 Agent 接力待单独授权。",
+    "Phase 04 以稳定 ID、事件、观测时间、版本化计划、ProjectView 和分级 handoff 为入口，单独评审记忆设计。"
+  ],
+  "environment": {
+    "os": "Ubuntu 24.04.5 LTS",
+    "python": "3.12.3",
+    "sqlite": "3.45.1",
+    "pytest": "8.3.4",
+    "ruff": "0.9.10",
+    "git": "2.43.0",
+    "ssh": "OpenSSH 9.6p1",
+    "qt": "PySide6 6.8.3",
+    "platform": "Wayland",
+    "display": "2160x1440",
+    "dpr": 1.0,
+    "logical_dpi": 96,
+    "remote": "2 distinct Linux instances, PyTorch 2.5.1+cu124, CPU only, one thread per training process"
+  },
+  "tests": {
+    "tested_commit": "44fc527e740f693f307c6c74df01f578c076ce0c",
+    "old_retained": 62,
+    "legacy_retained": 45,
+    "new_tests": [
+      "test_direct_cli_capacity_and_idempotency",
+      "test_direct_race_and_reservation",
+      "test_frozen_revision_and_identity_fence",
+      "test_unsupported_completion_contract"
+    ],
+    "suites": [
+      {
+        "file": "current.xml",
+        "count": 65,
+        "failures": 2,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 68.775,
+        "stage": "incoming_dirty_tree"
+      },
+      {
+        "file": "gui.xml",
+        "count": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 14.942,
+        "stage": "incoming_dirty_tree"
+      },
+      {
+        "file": "R2.xml",
+        "count": 21,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 30.686,
+        "stage": "R2"
+      },
+      {
+        "file": "source-core.xml",
+        "count": 66,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 31.353,
+        "stage": "final"
+      },
+      {
+        "file": "source-gui-offscreen.xml",
+        "count": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 6.274,
+        "stage": "final"
+      },
+      {
+        "file": "source-gui.xml",
+        "count": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 6.907,
+        "stage": "final"
+      },
+      {
+        "file": "cold-cli.xml",
+        "count": 66,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 29.852,
+        "stage": "final"
+      },
+      {
+        "file": "cold-gui.xml",
+        "count": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 6.656,
+        "stage": "final"
+      }
+    ],
+    "gui_scale": {
+      "source-gui": {
+        "samples": [
+          88,
+          87,
+          99,
+          88,
+          98,
+          75,
+          75,
+          75,
+          75,
+          75,
+          75,
+          76,
+          75,
+          76,
+          76,
+          76,
+          88,
+          88,
+          76,
+          79
+        ],
+        "p95_ms": 98,
+        "idle_kib": 221328,
+        "rss_kib": 221900,
+        "max_worker_ms": 44.69248099485412
+      },
+      "source-gui-offscreen": {
+        "samples": [
+          90,
+          76,
+          106,
+          76,
+          77,
+          76,
+          87,
+          88,
+          82,
+          76,
+          75,
+          77,
+          80,
+          75,
+          76,
+          76,
+          87,
+          101,
+          88,
+          77
+        ],
+        "p95_ms": 101,
+        "idle_kib": 146308,
+        "rss_kib": 148608,
+        "max_worker_ms": 49.137585003336426
+      },
+      "cold-gui": {
+        "samples": [
+          82,
+          87,
+          89,
+          87,
+          75,
+          78,
+          79,
+          90,
+          79,
+          79,
+          76,
+          76,
+          82,
+          76,
+          75,
+          79,
+          76,
+          76,
+          94,
+          123
+        ],
+        "p95_ms": 94,
+        "idle_kib": 231980,
+        "rss_kib": 232576,
+        "max_worker_ms": 47.290702001191676
+      }
+    },
+    "real": {
+      "control": {
+        "setup_s": 1.957,
+        "wall_s": 39.218,
+        "cleanup_s": 0.673,
+        "overlap": [
+          "2026-12-14T05:07:25.314855+00:00",
+          "2026-12-14T05:07:32.337141+00:00",
+          7.022286
+        ],
+        "ssh_total": 136,
+        "bytes_sent": 9596,
+        "files_scanned": 5312,
+        "loss": 0.24377945471631238,
+        "lr": 0.0027249052503906246,
+        "states": 6,
+        "steps": [
+          30,
+          31,
+          100
+        ],
+        "lineage": true,
+        "workflow": "succeeded"
+      },
+      "desktop": {
+        "setup_s": 1.971,
+        "wall_s": 43.046,
+        "cleanup_s": 0.671,
+        "overlap": [
+          "2026-12-14T05:08:18.865854+00:00",
+          "2026-12-14T05:08:25.888001+00:00",
+          7.022147
+        ],
+        "ssh_total": 150,
+        "bytes_sent": 9596,
+        "files_scanned": 5335,
+        "loss": 0.24377945471631238,
+        "lr": 0.0027249052503906246,
+        "states": 6,
+        "steps": [
+          30,
+          31,
+          100
+        ],
+        "lineage": true,
+        "workflow": "succeeded",
+        "platform": "wayland",
+        "start_s": 0.1836,
+        "idle_kib": 140852,
+        "busy_kib": 162600,
+        "events": 92,
+        "worker_gap_ms": 49.72,
+        "harness_gap_ms": 304.62,
+        "idle_ssh": 0,
+        "same_execution": true,
+        "checkpoints": {
+          "parallel": {
+            "PREPARE": [
+              "succeeded",
+              null
+            ],
+            "BASELINE": [
+              "running",
+              15
+            ],
+            "METHOD": [
+              "running",
+              17
+            ],
+            "COMPARE": [
+              "waiting_dependency",
+              null
+            ]
+          },
+          "paused": {
+            "PREPARE": [
+              "succeeded",
+              null
+            ],
+            "BASELINE": [
+              "running",
+              15
+            ],
+            "METHOD": [
+              "running",
+              17
+            ],
+            "COMPARE": [
+              "waiting_dependency",
+              null
+            ]
+          },
+          "reopened": {
+            "PREPARE": [
+              "succeeded",
+              null
+            ],
+            "BASELINE": [
+              "running",
+              25
+            ],
+            "METHOD": [
+              "running",
+              27
+            ],
+            "COMPARE": [
+              "waiting_dependency",
+              null
+            ]
+          },
+          "unknown": {
+            "PREPARE": [
+              "succeeded",
+              null
+            ],
+            "BASELINE": [
+              "uncertain",
+              25
+            ],
+            "METHOD": [
+              "running",
+              29
+            ],
+            "COMPARE": [
+              "waiting_dependency",
+              null
+            ]
+          },
+          "blocked": {
+            "PREPARE": [
+              "succeeded",
+              null
+            ],
+            "BASELINE": [
+              "succeeded",
+              100
+            ],
+            "METHOD": [
+              "needs_recovery",
+              30
+            ],
+            "COMPARE": [
+              "waiting_dependency",
+              null
+            ]
+          },
+          "planned": {
+            "PREPARE": [
+              "succeeded",
+              null
+            ],
+            "BASELINE": [
+              "succeeded",
+              100
+            ],
+            "METHOD": [
+              "needs_recovery",
+              30
+            ],
+            "COMPARE": [
+              "waiting_dependency",
+              null
+            ]
+          },
+          "copied": {
+            "PREPARE": [
+              "succeeded",
+              null
+            ],
+            "BASELINE": [
+              "succeeded",
+              100
+            ],
+            "METHOD": [
+              "needs_recovery",
+              30
+            ],
+            "COMPARE": [
+              "waiting_dependency",
+              null
+            ]
+          },
+          "recovered": {
+            "PREPARE": [
+              "succeeded",
+              null
+            ],
+            "BASELINE": [
+              "succeeded",
+              100
+            ],
+            "METHOD": [
+              "succeeded",
+              100
+            ],
+            "COMPARE": [
+              "ready",
+              null
+            ]
+          },
+          "complete": {
+            "PREPARE": [
+              "succeeded",
+              null
+            ],
+            "BASELINE": [
+              "succeeded",
+              100
+            ],
+            "METHOD": [
+              "succeeded",
+              100
+            ],
+            "COMPARE": [
+              "succeeded",
+              null
+            ]
+          }
+        }
+      },
+      "wheel-desktop": {
+        "setup_s": 2.002,
+        "wall_s": 42.332,
+        "cleanup_s": 0.692,
+        "overlap": [
+          "2026-12-14T05:09:12.899556+00:00",
+          "2026-12-14T05:09:19.908086+00:00",
+          7.00853
+        ],
+        "ssh_total": 150,
+        "bytes_sent": 9596,
+        "files_scanned": 188,
+        "loss": 0.24377945471631238,
+        "lr": 0.0027249052503906246,
+        "states": 6,
+        "steps": [
+          30,
+          31,
+          100
+        ],
+        "lineage": true,
+        "workflow": "succeeded",
+        "platform": "wayland",
+        "start_s": 0.2046,
+        "idle_kib": 144908,
+        "busy_kib": 166724,
+        "events": 92,
+        "worker_gap_ms": 81.16,
+        "harness_gap_ms": 314.84,
+        "idle_ssh": 0,
+        "same_execution": true,
+        "checkpoints": {
+          "parallel": {
+            "PREPARE": [
+              "succeeded",
+              null
+            ],
+            "BASELINE": [
+              "running",
+              16
+            ],
+            "METHOD": [
+              "running",
+              17
+            ],
+            "COMPARE": [
+              "waiting_dependency",
+              null
+            ]
+          },
+          "paused": {
+            "PREPARE": [
+              "succeeded",
+              null
+            ],
+            "BASELINE": [
+              "running",
+              16
+            ],
+            "METHOD": [
+              "running",
+              17
+            ],
+            "COMPARE": [
+              "waiting_dependency",
+              null
+            ]
+          },
+          "reopened": {
+            "PREPARE": [
+              "succeeded",
+              null
+            ],
+            "BASELINE": [
+              "running",
+              25
+            ],
+            "METHOD": [
+              "running",
+              27
+            ],
+            "COMPARE": [
+              "waiting_dependency",
+              null
+            ]
+          },
+          "unknown": {
+            "PREPARE": [
+              "succeeded",
+              null
+            ],
+            "BASELINE": [
+              "uncertain",
+              25
+            ],
+            "METHOD": [
+              "running",
+              28
+            ],
+            "COMPARE": [
+              "waiting_dependency",
+              null
+            ]
+          },
+          "blocked": {
+            "PREPARE": [
+              "succeeded",
+              null
+            ],
+            "BASELINE": [
+              "succeeded",
+              100
+            ],
+            "METHOD": [
+              "needs_recovery",
+              30
+            ],
+            "COMPARE": [
+              "waiting_dependency",
+              null
+            ]
+          },
+          "planned": {
+            "PREPARE": [
+              "succeeded",
+              null
+            ],
+            "BASELINE": [
+              "succeeded",
+              100
+            ],
+            "METHOD": [
+              "needs_recovery",
+              30
+            ],
+            "COMPARE": [
+              "waiting_dependency",
+              null
+            ]
+          },
+          "copied": {
+            "PREPARE": [
+              "succeeded",
+              null
+            ],
+            "BASELINE": [
+              "succeeded",
+              100
+            ],
+            "METHOD": [
+              "needs_recovery",
+              30
+            ],
+            "COMPARE": [
+              "waiting_dependency",
+              null
+            ]
+          },
+          "recovered": {
+            "PREPARE": [
+              "succeeded",
+              null
+            ],
+            "BASELINE": [
+              "succeeded",
+              100
+            ],
+            "METHOD": [
+              "succeeded",
+              100
+            ],
+            "COMPARE": [
+              "ready",
+              null
+            ]
+          },
+          "complete": {
+            "PREPARE": [
+              "succeeded",
+              null
+            ],
+            "BASELINE": [
+              "succeeded",
+              100
+            ],
+            "METHOD": [
+              "succeeded",
+              100
+            ],
+            "COMPARE": [
+              "succeeded",
+              null
+            ]
+          }
+        }
+      }
+    },
+    "fault": {
+      "direct_conflicts": 2,
+      "stable_request": true,
+      "ack": "unknown",
+      "reobserved": 2,
+      "repeated_runs": 0,
+      "pause": true,
+      "offline_held": true,
+      "cancelled": 1,
+      "independent": true,
+      "first_exit": 19,
+      "retry_exit": 0,
+      "runs": 7,
+      "cleanup": "verified",
+      "elapsed_ms": 17479
+    },
+    "lint": {
+      "ruff_check": "PASS",
+      "ruff_format": "PASS",
+      "files": 69
+    },
+    "baseline": {
+      "core": 62,
+      "gui": 3,
+      "core_s": 58.801,
+      "gui_s": 12.652,
+      "evidence": [
+        "closeout-baseline.xml",
+        "closeout-baseline-gui.xml"
+      ]
+    },
+    "incoming_failures": [
+      "test_direct_cli_capacity_and_idempotency",
+      "test_workflow_migration_approval"
+    ],
+    "new_gui_tests": [
+      "test_restore_selected_project_and_execution"
+    ],
+    "preview": {
+      "history_copy_of": "wheel-desktop",
+      "environment": "cold-gui",
+      "platform": "wayland",
+      "successful_opens": 2,
+      "pages_checked_per_open": 6,
+      "completed_nodes": 4,
+      "runs": 3,
+      "scheduler_active": false,
+      "evidence": "demo-check.log"
+    }
+  },
+  "commands": {
+    "core": "python -m pytest -p no:cacheprovider -sq --tb=short --junitxml=\"$PRIVATE/source-core.xml\"",
+    "gui": "python -m pytest -p no:cacheprovider -sq --tb=short --junitxml=\"$PRIVATE/source-gui.xml\" tests/gui",
+    "offscreen": "QT_QPA_PLATFORM=offscreen python -m pytest -p no:cacheprovider -sq --tb=short --junitxml=\"$PRIVATE/source-gui-offscreen.xml\" tests/gui",
+    "lint": "ruff check --no-cache src tests && ruff format --check --no-cache src tests",
+    "info": "yulong --version && yulong init --json && yulong doctor --json",
+    "headless": "yulong gui --json",
+    "cold_cli": "python -m pytest -p no:cacheprovider -sq --tb=short --junitxml=\"$PRIVATE/cold-cli.xml\"",
+    "cold_gui": "python -m pytest -p no:cacheprovider -sq --tb=short --junitxml=\"$PRIVATE/cold-gui.xml\" tests/gui",
+    "compare": "run_comparison gitssh1 cli1 gui1 cli2 gui2 gitssh2 gui3 gitssh3 cli3",
+    "audit": "python tests/e2e/compare_results.py \"$PRIVATE\" --rounds 3",
+    "git": "git ls-remote --heads https://github.com/4YCX/YuLong.git main phase03 phase03-closeout",
+    "safety": "git diff --cached --check && python \"$PRIVATE/scan.py\"",
+    "control": "python tests/e2e/phase03.py \"${common[@]}\" --evidence \"$PRIVATE/control\"",
+    "desktop": "python tests/e2e/desktop_live.py \"${common[@]}\" --evidence \"$PRIVATE/desktop\"",
+    "wheel-desktop": "python tests/e2e/desktop_live.py \"${common[@]}\" --evidence \"$PRIVATE/wheel-desktop\"",
+    "fault": "python tests/e2e/queue_live.py \"${common[@]}\" --evidence \"$PRIVATE/fault\""
+  },
+  "command_context": "Use isolated state directories. See docs/TEST_PROTOCOL.md for separate environments and examples/phase03_demo/README.md for common options and rotation. Private scanner is not distributed.",
+  "acceptance": {
+    "P31": [
+      {
+        "id": "P31-T01",
+        "status": "PASS",
+        "maps_to": [
+          "P3-T01",
+          "P3-T02"
+        ],
+        "tested_commit": "44fc527e740f693f307c6c74df01f578c076ce0c",
+        "expected": "保留 45 与 62 项，旧库安全升级，JSON 兼容",
+        "actual": "旧用例均保留，新增 4 项。源码与无 Qt 冷装各 66。v1/v2→v3、备份、外键、回滚和 schema=1 通过。",
+        "level": "local",
+        "command_refs": [
+          "core",
+          "cold_cli",
+          "info"
+        ],
+        "evidence": "source-core.xml, cold-cli.xml, test_legacy_backup_rollback, test_v3_rollback, test_contract",
+        "remaining": null
+      },
+      {
+        "id": "P31-T02",
+        "status": "PASS",
+        "maps_to": [
+          "P3-T03",
+          "P3-T04",
+          "P3-T14",
+          "P3-T21"
+        ],
+        "tested_commit": "44fc527e740f693f307c6c74df01f578c076ce0c",
+        "expected": "文档、支持范围、同步状态及完成条件一致",
+        "actual": "不支持的契约拒绝且不建图。已核对远端引用、窗口生命周期、产物与手工状态。",
+        "level": "source + local + git",
+        "command_refs": [
+          "git",
+          "core",
+          "gui"
+        ],
+        "evidence": "test_unsupported_completion_contract, test_bad_references, test_empty_switch_manual, ADR 013–014",
+        "remaining": "segment_target 延后"
+      },
+      {
+        "id": "P31-T03",
+        "status": "PASS",
+        "maps_to": [
+          "P3-T05",
+          "P3-T07",
+          "P3-T12"
+        ],
+        "tested_commit": "44fc527e740f693f307c6c74df01f578c076ce0c",
+        "expected": "跨项目互斥、直接启动和声明共用槽位，未知保持占用",
+        "actual": "两个直接请求争最后一槽仅一项放行。实机两次冲突拒绝，缩容受限、断联保留。",
+        "level": "local concurrency + dual host",
+        "command_refs": [
+          "core",
+          "fault"
+        ],
+        "evidence": "test_competing_and_crash, test_direct_race_and_reservation, test_declared_and_direct, test_direct_cli_capacity_and_idempotency, tests.fault",
+        "remaining": "同库声明预算"
+      },
+      {
+        "id": "P31-T04",
+        "status": "PASS",
+        "maps_to": [
+          "P3-T04",
+          "P3-T06",
+          "P3-T08",
+          "P3-T09",
+          "P3-T14"
+        ],
+        "tested_commit": "44fc527e740f693f307c6c74df01f578c076ce0c",
+        "expected": "未批准或漂移不派发，意图重入不重跑，缺证据不完成",
+        "actual": "拒绝旧摘要、目标变化及身份异常。回执丢失、终态丢失、控制器竞争均无重复。",
+        "level": "local fault injection + dual host + desktop",
+        "command_refs": [
+          "core",
+          "fault",
+          "desktop"
+        ],
+        "evidence": "test_frozen_revision_and_identity_fence, test_target_drift_rejected, test_stale_capacity_and_identity, test_intent, test_reconcile_after_lost_terminal, test_no_progress_not_a_success, tests.fault",
+        "remaining": null
+      },
+      {
+        "id": "P31-T05",
+        "status": "PASS",
+        "maps_to": [
+          "P3-T10",
+          "P3-T11",
+          "P3-T12",
+          "P3-T13",
+          "P3-T14",
+          "P3-T15",
+          "P3-T16",
+          "P3-T20"
+        ],
+        "tested_commit": "44fc527e740f693f307c6c74df01f578c076ce0c",
+        "expected": "暂停、未知、取消、重试及迁移按权限推进",
+        "actual": "实机 7 Run，失败 19 后显式重试 0。复制后仍未派发，恢复 30→31→100 后才解锁。",
+        "level": "local + dual host + desktop",
+        "command_refs": [
+          "core",
+          "fault",
+          "control",
+          "desktop"
+        ],
+        "evidence": "test_ack_unknown_pause, test_cancel, test_workflow_migration_approval, tests.real.desktop.checkpoints, tests.fault",
+        "remaining": "应用层禁访"
+      },
+      {
+        "id": "P31-T06",
+        "status": "PASS",
+        "maps_to": [
+          "P3-T17",
+          "P3-T18",
+          "P3-T19",
+          "P3-T20",
+          "P3-T21",
+          "P3-T22"
+        ],
+        "tested_commit": "44fc527e740f693f307c6c74df01f578c076ce0c",
+        "expected": "真实桌面六页、切项目、重启、空闲 SSH 为零",
+        "actual": "三套 GUI 各 4 项通过，桌面与 CLI 对齐，重启执行相同，空闲 SSH 为 0。",
+        "level": "offscreen + Wayland + dual host",
+        "command_refs": [
+          "offscreen",
+          "gui",
+          "desktop"
+        ],
+        "evidence": "test_graph, test_empty_switch_manual, test_scale, test_restore_selected_project_and_execution, tests.real.desktop",
+        "remaining": "用户独立体验另列"
+      },
+      {
+        "id": "P31-T07",
+        "status": "PASS",
+        "maps_to": [
+          "P3-T23"
+        ],
+        "tested_commit": "44fc527e740f693f307c6c74df01f578c076ce0c",
+        "expected": "同一 DAG 三路径实测并分离操作成本",
+        "actual": "三轮九次结果及六组状态一致，全部真并行。每次各自训练、迁移、验收。",
+        "level": "dual host + Wayland",
+        "command_refs": [
+          "compare",
+          "audit"
+        ],
+        "evidence": "phase03-closeout-compare.json",
+        "remaining": "自动化计时不代表人的效率"
+      },
+      {
+        "id": "P31-T08",
+        "status": "PASS",
+        "maps_to": [
+          "P3-T01",
+          "P3-T17",
+          "P3-T23"
+        ],
+        "tested_commit": "44fc527e740f693f307c6c74df01f578c076ce0c",
+        "expected": "新构建分别冷装，真实桌面双机复跑",
+        "actual": "35 个模块逐字节核对。无 Qt 返回 GUI_UNAVAILABLE，CLI 66 项及 GUI 4 项通过。安装版实机 42.332 秒。",
+        "level": "cold venv + dual host + Wayland",
+        "command_refs": [
+          "info",
+          "headless",
+          "cold_cli",
+          "cold_gui",
+          "wheel-desktop"
+        ],
+        "evidence": "wheel, cold-cli.xml, cold-gui.xml, tests.real.wheel-desktop",
+        "remaining": null
+      },
+      {
+        "id": "P31-T09",
+        "status": "PASS",
+        "maps_to": [
+          "P3-T16",
+          "P3-T22",
+          "P3-T23"
+        ],
+        "tested_commit": "44fc527e740f693f307c6c74df01f578c076ce0c",
+        "expected": "只清理会话自有对象，在线复验与脱敏检查",
+        "actual": "目录 26、临时授权 12 全部清理，68 组进程标记无活动残留。受检提交及包零命中。",
+        "level": "local + git + dual host",
+        "command_refs": [
+          "safety",
+          "audit"
+        ],
+        "evidence": "cleanup, privacy, ADR 015",
+        "remaining": "扫描限定范围，原始证据私存"
+      },
+      {
+        "id": "P31-T10",
+        "status": "NOT_RUN",
+        "maps_to": [],
+        "tested_commit": null,
+        "expected": "用户亲自无脚本操作",
+        "actual": "没有独立用户反馈。",
+        "level": "human",
+        "command_refs": [],
+        "evidence": "无",
+        "remaining": "可选产品签收"
+      },
+      {
+        "id": "P31-T11",
+        "status": "NOT_RUN",
+        "maps_to": [
+          "P3-T24"
+        ],
+        "tested_commit": null,
+        "expected": "独立 Agent 仅凭最小交接续做",
+        "actual": "本次为工程接手，未进行独立产品实验。",
+        "level": "independent agent",
+        "command_refs": [],
+        "evidence": "无",
+        "remaining": "待单独授权"
+      }
+    ],
+    "P3": [
+      {
+        "id": "P3-T01",
+        "goal": "基线回归",
+        "status": "PASS",
+        "evidence_refs": [
+          "P31-T01",
+          "P31-T08"
+        ]
+      },
+      {
+        "id": "P3-T02",
+        "goal": "数据库演进",
+        "status": "PASS",
+        "evidence_refs": [
+          "P31-T01"
+        ]
+      },
+      {
+        "id": "P3-T03",
+        "goal": "DAG校验",
+        "status": "PASS",
+        "evidence_refs": [
+          "P31-T02"
+        ]
+      },
+      {
+        "id": "P3-T04",
+        "goal": "计划版本",
+        "status": "PASS",
+        "evidence_refs": [
+          "P31-T02",
+          "P31-T04"
+        ]
+      },
+      {
+        "id": "P3-T05",
+        "goal": "分配容量",
+        "status": "PASS",
+        "evidence_refs": [
+          "P31-T03"
+        ]
+      },
+      {
+        "id": "P3-T06",
+        "goal": "依赖解锁",
+        "status": "PASS",
+        "evidence_refs": [
+          "P31-T04"
+        ]
+      },
+      {
+        "id": "P3-T07",
+        "goal": "双机并发",
+        "status": "PASS",
+        "evidence_refs": [
+          "P31-T03"
+        ]
+      },
+      {
+        "id": "P3-T08",
+        "goal": "启动幂等",
+        "status": "PASS",
+        "evidence_refs": [
+          "P31-T04"
+        ]
+      },
+      {
+        "id": "P3-T09",
+        "goal": "崩溃恢复",
+        "status": "PASS",
+        "evidence_refs": [
+          "P31-T04"
+        ]
+      },
+      {
+        "id": "P3-T10",
+        "goal": "暂停恢复",
+        "status": "PASS",
+        "evidence_refs": [
+          "P31-T05"
+        ]
+      },
+      {
+        "id": "P3-T11",
+        "goal": "失败重试",
+        "status": "PASS",
+        "evidence_refs": [
+          "P31-T05"
+        ]
+      },
+      {
+        "id": "P3-T12",
+        "goal": "未知状态",
+        "status": "PASS",
+        "evidence_refs": [
+          "P31-T03",
+          "P31-T05"
+        ]
+      },
+      {
+        "id": "P3-T13",
+        "goal": "安全取消",
+        "status": "PASS",
+        "evidence_refs": [
+          "P31-T05"
+        ]
+      },
+      {
+        "id": "P3-T14",
+        "goal": "完成契约",
+        "status": "PASS",
+        "evidence_refs": [
+          "P31-T02",
+          "P31-T04",
+          "P31-T05"
+        ]
+      },
+      {
+        "id": "P3-T15",
+        "goal": "工作流迁移",
+        "status": "PASS",
+        "evidence_refs": [
+          "P31-T05"
+        ]
+      },
+      {
+        "id": "P3-T16",
+        "goal": "产物风险",
+        "status": "PASS",
+        "evidence_refs": [
+          "P31-T05",
+          "P31-T09"
+        ]
+      },
+      {
+        "id": "P3-T17",
+        "goal": "GUI安装",
+        "status": "PASS",
+        "evidence_refs": [
+          "P31-T06",
+          "P31-T08"
+        ]
+      },
+      {
+        "id": "P3-T18",
+        "goal": "GUI编排",
+        "status": "PASS",
+        "evidence_refs": [
+          "P31-T06"
+        ]
+      },
+      {
+        "id": "P3-T19",
+        "goal": "GUI观测",
+        "status": "PASS",
+        "evidence_refs": [
+          "P31-T06"
+        ]
+      },
+      {
+        "id": "P3-T20",
+        "goal": "GUI持久性",
+        "status": "PASS",
+        "evidence_refs": [
+          "P31-T05",
+          "P31-T06"
+        ]
+      },
+      {
+        "id": "P3-T21",
+        "goal": "交接及手工任务",
+        "status": "PASS",
+        "evidence_refs": [
+          "P31-T02",
+          "P31-T06"
+        ]
+      },
+      {
+        "id": "P3-T22",
+        "goal": "安全性能",
+        "status": "PASS",
+        "evidence_refs": [
+          "P31-T06",
+          "P31-T09"
+        ]
+      },
+      {
+        "id": "P3-T23",
+        "goal": "对照与冷装",
+        "status": "PASS",
+        "evidence_refs": [
+          "P31-T07",
+          "P31-T08",
+          "P31-T09"
+        ]
+      },
+      {
+        "id": "P3-T24",
+        "goal": "独立Agent接力",
+        "status": "NOT_RUN",
+        "evidence_refs": [
+          "P31-T11"
+        ]
+      }
+    ]
+  },
+  "privacy": {
+    "review": "index, tracked worktree, new Git objects after origin/phase03, wheel, source archive",
+    "hits": {},
+    "raw_evidence_published": false
+  }
+}
