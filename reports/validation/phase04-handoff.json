@@ -16,11 +16,19 @@
     "S6.1": "5c036715ea49ac25e92abef2ebf882223b0dbe77",
     "S6.2": "cc7489618ba0cd7c83d5e71d9e6b0de69b704080"
   },
-  "report_commit": "git log -1 --format=%H -- reports/validation/phase04.md",
+  "report_commit": "1e0b7d25e8ac60600217f2a62afb22a0740a55ec",
   "sync": {
-    "pushed": false,
+    "pushed": true,
     "merged": false,
-    "last_verified_base": "2721605b528550bd06509786dbdfb920fed24f51"
+    "last_verified_base": "2721605b528550bd06509786dbdfb920fed24f51",
+    "repository": "https://github.com/4YCX/YuLong",
+    "branch": "codex/phase04",
+    "verified_report_commit": "1e0b7d25e8ac60600217f2a62afb22a0740a55ec",
+    "verified_report_tree": "32039f0412e131b8a0030c504d4cb17056c46615",
+    "verified_at": "2026-12-14T18:46:16+08:00",
+    "default_branch_at_verification": "88bfcf89dcf5ebb1fd9276417c3c80f4ac870f5a",
+    "pr_created": false,
+    "scope": "已回读核验工程与验收报告提交。同步回执另行提交，未合并。"
   },
   "status": "PARTIAL",
   "phase05": false,
@@ -93,7 +101,7 @@
   "next": [
     "按未验项补测跨页错误与权限撤销，复查高 DPI 全页面和交接边界",
     "继续内置终端、媒体预览和通用环境迁移向导",
-    "取得真人体验签收。未授权禁止发布、合并或发起第二 Agent。"
+    "取得真人体验签收。后续发布、合并及发起第二 Agent 需另获授权。"
   ],
   "private_evidence": "用户本机私有证据索引，实机授权本轮结束，后续实机需重新确认范围。"
 }
