@@ -111,6 +111,10 @@ Current project|当前项目
 Recent projects|最近项目
 GPU inventory|GPU 设备
 Knowledge review|待审查的知识条目
+Compare changes|对比修订
+Save as candidate|另存为候选
+Edit conflict|编辑冲突
+Keep both versions|保留两版
 Open|待处理
 InProgress|进行中
 Todo|待办

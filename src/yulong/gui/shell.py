@@ -182,6 +182,14 @@ class Desktop(Actions, Pages, W.QMainWindow):
                 response = {"error": "CORE_UNAVAILABLE"}
                 code = 1
             p.deleteLater()
+            if (
+                code
+                and write
+                and payload
+                and payload.get("op") == "note"
+                and response.get("error") == "REVISION_CONFLICT"
+            ):
+                return self.note_conflict(payload)
             if epoch != self.epoch:
                 if write:
                     self.refresh()

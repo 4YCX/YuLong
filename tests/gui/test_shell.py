@@ -325,3 +325,65 @@ def test_settings_and_chinese_scale(qt, tmp_path):
     with pytest.raises(ValueError):
         validated({"scale": 55})
     w.close()
+
+
+def test_two_editors_keep_conflict(qt, tmp_path):
+    from yulong.product import command
+
+    db = DB(tmp_path)
+    pid = command(db, "project", name="Research")["id"]
+    n = command(
+        db, "note", project_id=pid, name="Plan", body="Original", category="Note"
+    )
+    w = Desktop(tmp_path)
+    w.show()
+    idle(w)
+    w.go("Knowledge", pid)
+    command(
+        db,
+        "note",
+        project_id=pid,
+        id=n["id"],
+        base=1,
+        name="Plan",
+        body="Other writer",
+        category="Note",
+    )
+    seen = []
+
+    def keep():
+        dlg = qt.activeModalWidget()
+        if dlg and dlg.objectName() == "note_conflict":
+            seen.append(dlg.findChild(W.QPlainTextEdit).toPlainText())
+            if root := os.getenv("YL_CAPTURE"):
+                dlg.grab().save(str(Path(root) / "Conflict.png"))
+            dlg.findChild(W.QPushButton, "Save as candidate").click()
+        elif not seen and w.isVisible():
+            C.QTimer.singleShot(40, keep)
+
+    C.QTimer.singleShot(160, keep)
+    compose(w, "Edit note", dict(body="My text"), n)
+    idle(w)
+    assert seen and "-Other writer" in seen[0] and "+My text" in seen[0]
+    a, b = w.data["knowledge"]
+    assert (
+        a["source"] == "conflict"
+        and a["state"] == "Candidate"
+        and b["body"] == "Other writer"
+    )
+    assert a["refs"][0]["id"] == b["id"]
+    command(
+        db,
+        "note",
+        project_id=pid,
+        id=b["id"],
+        base=2,
+        name="Plan",
+        body="Third writer",
+        category="Note",
+    )
+    status = command(db, "compare_note", project_id=pid, id=a["id"])
+    assert status["evidence_issues"] == [[b["id"], "revision changed"]]
+    package = command(db, "compile", project_id=pid, refs=[a["id"]])
+    assert a["id"] in package["package"]["unknowns"]
+    w.close()

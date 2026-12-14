@@ -139,7 +139,13 @@ class Work:
             ],
             "task": ["Review", "New Session", "Handoff", "History"],
             "session": ["Link task", "Open External", "Handoff"],
-            "knowledge": ["Edit note", "History", "Export", "Handoff"],
+            "knowledge": [
+                "Edit note",
+                "Compare changes",
+                "History",
+                "Export",
+                "Handoff",
+            ],
             "attention": ["Open", "Read", "Snoozed", "Dismissed", "Resolved"],
             "event": ["Open"],
         }.get(k, [])
@@ -163,6 +169,15 @@ class Work:
             return self.open_item(x)
         if n == "Export":
             return export(self, "Private metadata", x)
+        if n == "Compare changes":
+
+            def show(diff):
+                changes = diff["changes"] or "No content changes"
+                for ref, issue in diff["evidence_issues"]:
+                    changes += "\n⚠ " + ref + " · " + issue
+                export(self, self.trn("Compare changes"), changes)
+
+            return self.api("compare_note", common, show, False)
         if n == "History":
             return self.api(
                 "history",
@@ -425,3 +440,61 @@ class Work:
                 return self.api("review", dict(q, **common, action=n, confirm=True))
             return
         return self.other_action(n, x)
+
+    def note_conflict(self, attempt):
+        pid = attempt["project_id"]
+        oid = attempt["id"]
+
+        def loaded(rows):
+            from difflib import unified_diff
+
+            latest = rows[0]["snapshot"]
+            view = W.QDialog(self)
+            view.setWindowTitle(self.trn("Edit conflict"))
+            view.setObjectName("note_conflict")
+            view.resize(680, 490)
+            layout = W.QVBoxLayout(view)
+            diff = unified_diff(
+                latest["body"].splitlines(),
+                attempt["body"].splitlines(),
+                fromfile="Current · " + latest["name"],
+                tofile="My edit · " + attempt["name"],
+                lineterm="",
+            )
+            box = W.QPlainTextEdit("\n".join(diff) or attempt["body"])
+            box.setReadOnly(True)
+            put(
+                layout,
+                self.title("Keep both versions"),
+                self.title(self.project(pid).get("name", "Project")),
+                box,
+                self.row(
+                    None,
+                    self.btn("Cancel", view.reject),
+                    self.btn("Save as candidate", view.accept, "primary"),
+                ),
+            )
+            if view.exec():
+                q = {
+                    k: v
+                    for k, v in attempt.items()
+                    if k not in ("op", "request_id", "base", "id", "draft_at")
+                }
+                q.update(
+                    source="conflict",
+                    state="Candidate",
+                    refs=list(dict.fromkeys([oid, *q.get("refs", [])])),
+                )
+                self.api(
+                    "note",
+                    q,
+                    lambda r: self.go("Knowledge", pid, "Inbox", r["id"])
+                    if self.pid == pid
+                    else None,
+                )
+            else:
+                self.refresh()
+
+        self.api(
+            "history", dict(project_id=pid, id=oid, kind="knowledge"), loaded, False
+        )

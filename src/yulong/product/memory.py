@@ -192,7 +192,8 @@ def compile_context(db, pid, q):
                     )
                 }
             )
-            if not r.get("evidence"):
+            ref["evidence_issues"] = evidence_status(db, pid, r)
+            if not r.get("evidence") or ref["evidence_issues"]:
                 doc["unknowns"].append(oid)
             section = "knowledge_refs" if r["state"] == "Confirmed" else "candidates"
         elif k == "asset":
@@ -213,4 +214,71 @@ def compile_context(db, pid, q):
     check(len(dump(doc).encode()) <= 65536, "PACKAGE_TOO_LARGE")
     return dict(
         package=doc, digest=digest(doc), bytes=len(dump(doc).encode()), method="UTF-8"
+    )
+
+
+def evidence_status(db, pid, r):
+    from .store import reference
+    from yulong.core import Error
+
+    issues = []
+    for prior in r.get("refs", []):
+        try:
+            latest = reference(db, pid, prior["id"])
+        except Error:
+            issues.append([prior["id"], "unavailable"])
+            continue
+        if latest["revision"] != prior.get("revision"):
+            issues.append([prior["id"], "revision changed"])
+        if latest["kind"] == "asset":
+            locations = db.rows(
+                "SELECT status FROM location WHERE artifact_id=?", latest["id"]
+            )
+            if locations and not any(x["status"] == "available" for x in locations):
+                issues.append([prior["id"], "location unavailable"])
+    return issues
+
+
+def compare_note(db, pid, q):
+    from difflib import unified_diff
+
+    row = get(db, "knowledge", q["id"], pid)
+    n = int(q.get("revision", row["revision"] - 1))
+    check(0 <= n < row["revision"], "INVALID_REVISION")
+    previous = (
+        json.loads(
+            db.one(
+                "SELECT snapshot FROM record_revision WHERE record_id=? AND number=?",
+                row["id"],
+                n,
+            )["snapshot"]
+        )
+        if n
+        else {}
+    )
+
+    def lines(r):
+        if not r:
+            return []
+        return [
+            r["name"],
+            r["category"] + " · " + r["state"],
+            "Evidence · " + r.get("evidence", ""),
+            "Tags · " + r.get("tags", ""),
+            *r["body"].splitlines(),
+        ]
+
+    changes = unified_diff(
+        lines(previous),
+        lines(row),
+        fromfile=f"v{n}",
+        tofile=f"v{row['revision']}",
+        lineterm="",
+    )
+    return dict(
+        before=n,
+        after=row["revision"],
+        changes="\n".join(changes),
+        evidence_issues=evidence_status(db, pid, row),
+        verification=row.get("verification"),
     )
