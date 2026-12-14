@@ -49,7 +49,7 @@ def commands(parser, names):
 
 def parser():
     p = Parser(prog="yulong", description="YuLong · Personal AI Infrastructure")
-    p.add_argument("--version", action="version", version="0.0.3")
+    p.add_argument("--version", action="version", version="0.0.4")
     p.add_argument("--state-dir", default=state_dir())
     p.add_argument(
         "--json",
@@ -58,6 +58,7 @@ def parser():
     )
     groups = p.add_subparsers(dest="group", required=True)
     groups.add_parser("gui", help="Open the optional local desktop console")
+    groups.add_parser("desk", help="Structured desktop request via JSON stdin")
     for name in ("init", "doctor"):
         groups.add_parser(name)
     add = commands(groups.add_parser("project"), "add list")["add"]
@@ -77,6 +78,14 @@ def parser():
 
 
 def execute(db, a):
+    if a.group == "desk":
+        from yulong.product import execute_request
+        import json
+
+        raw = sys.stdin.buffer.read(262145)
+        if len(raw) > 262144:
+            raise Error("INPUT_TOO_LARGE")
+        return execute_request(db, json.loads(raw))
     if a.group in ("workflow", "controller", "view"):
         return orchestration.execute(db, a)
     if a.group == "migration":
@@ -98,7 +107,7 @@ def execute(db, a):
     if a.group == "resource":
         return resources.execute(db, a)
     if a.group == "init":
-        return {"schema": 1, "database_version": 3, "version": "0.0.3"}
+        return {"schema": 1, "database_version": 4, "version": "0.0.4"}
     if a.group == "doctor":
         return {
             "python": platform.python_version(),

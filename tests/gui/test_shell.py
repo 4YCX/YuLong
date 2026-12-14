@@ -88,3 +88,46 @@ def test_empty(qt, tmp_path):
         ]
     )
     w.close()
+
+
+def compose(w, name, values, x=None):
+    def submit():
+        dialog = W.QApplication.activeModalWidget()
+        for key, value in values.items():
+            field = dialog.findChild(W.QWidget, key)
+            if isinstance(field, W.QPlainTextEdit):
+                field.setPlainText(value)
+            elif isinstance(field, W.QComboBox):
+                field.setCurrentIndex(field.findData(value))
+            else:
+                field.setText(value)
+        if root := os.getenv("YL_CAPTURE"):
+            dialog.grab().save(str(Path(root) / (name + ".png")))
+        dialog.findChild(W.QPushButton, "submit").click()
+
+    C.QTimer.singleShot(100, submit)
+    w.run_action(name, x)
+    idle(w)
+    assert not w.alert.isVisible(), w.alert.text()
+
+
+def test_offline_journey(qt, tmp_path):
+    w = Desktop(tmp_path)
+    w.show()
+    idle(w)
+    compose(w, "New Project", dict(name="Project Cedar", objective="Trace scope"))
+    assert w.route == "Overview"
+    pid = w.pid
+    compose(w, "New Task", dict(name="Confirm coverage"))
+    assert w.route == "Work" and w.selection["state"] == "Todo"
+    compose(w, "New Session", dict(name="Independent"))
+    assert not w.selection["task_id"]
+    compose(w, "New Note", dict(name="Evidence", body="中文检索", category="Finding"))
+    n = w.selection
+    assert n["state"] == "Candidate" and len(w.data["attention"]) == 1
+    compose(w, "Confirm", dict(reason="Checked"), n)
+    assert w.data["knowledge"][0]["state"] == "Confirmed" and not w.data["attention"]
+    w.go("Home")
+    w.open_project(pid, True)
+    assert w.route == "Knowledge" and w.selection["id"] == n["id"]
+    w.close()

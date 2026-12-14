@@ -1,33 +1,42 @@
 from .design import W, C, put, label, GLOBAL, PROJECT, PAGES
 
 
-class Actions:
-    def refresh(self, initial=False):
+from .work import Work
+
+
+class Actions(Work):
+    def refresh(self, initial=False, after=None):
         self.epoch += 1
 
         def loaded(rows):
-            self.data = {"projects": [dict(x, kind="project") for x in rows]}
+            self.data = rows
             self.ready = True
             if initial:
                 self.restore()
                 self.load_layout()
             self.error("")
             self.draw()
+            if initial:
+                s = self.layouts.get(self.pid or "global", {})
+                if s.get("selected") and s.get("inspector"):
+                    self.select_id(s["selected"])
+            if after:
+                after()
 
-        self.request(["project", "list"], loaded)
+        self.request(["desk"], loaded, {"op": "view"})
 
     def run_action(self, name, item=None):
         if name == "Refresh":
             return self.refresh()
         if name == "Resume":
             return self.open_project(self.pid, True)
-        self.error("Not implemented · " + name)
+        return self.work_action(name, item or {})
 
-    def open_item(self, x):
-        if x.get("kind") == "project":
-            self.open_project(x["id"])
-        else:
-            self.inspect(x)
+    def extra_actions(self, x):
+        return []
+
+    def other_action(self, name, x):
+        self.error("Not implemented · " + name)
 
     def full_detail(self, x):
         w = W.QDialog(self)
@@ -38,10 +47,6 @@ class Actions:
         v.setPlainText("\n\n".join(f"{k}    {v}" for k, v in x.items()))
         put(layout, self.title(x["name"]), v, self.btn("Close", w.accept))
         w.exec()
-
-    def item_actions(self, layout, x):
-        if x.get("kind") == "project":
-            put(layout, self.btn("Open project", lambda: self.open_item(x), "primary"))
 
     def palette(self):
         w = W.QDialog(self)

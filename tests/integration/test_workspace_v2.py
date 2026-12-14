@@ -33,7 +33,7 @@ def test_legacy_backup_rollback(tmp_path, monkeypatch):
     assert DB(tmp_path).get("run", "r")["kind"] == "manual"
     assert db.rows("select id from event") == [{"id": "e"}]
     assert not db.rows("PRAGMA foreign_key_check")
-    assert db.conn.execute("PRAGMA user_version").fetchone()[0] == 3
+    assert db.conn.execute("PRAGMA user_version").fetchone()[0] == 4
     backups = list(tmp_path.glob("before-v2-*.sqlite3"))
     assert len(backups) == 2
     for path in backups:

@@ -1,3 +1,4 @@
+from .design import C
 from .design import W, panel, put, label
 
 
@@ -214,6 +215,43 @@ class Pages:
             return self.settings_page()
         rows, cols = self.records()
         self.visible_items = rows
+        if self.tab == "Tasks" or self.route == "Projects":
+            key = "board" if self.tab == "Tasks" else "grid"
+
+            def toggle():
+                self.prefs[key] = not self.prefs.get(key, False)
+                self.persist()
+                self.draw()
+
+            self.content.addWidget(
+                self.row(
+                    None,
+                    self.btn(
+                        "List" if self.prefs.get(key) else key.title(), toggle, "link"
+                    ),
+                )
+            )
+            if self.prefs.get(key) and rows:
+                if key == "board":
+                    return self.board(rows)
+                for i in range(0, len(rows), 2):
+                    self.content.addWidget(
+                        self.row(
+                            *[
+                                self.card(
+                                    self.btn(
+                                        x["name"][:30],
+                                        lambda x=x: self.inspect(x),
+                                        "link",
+                                    ),
+                                    label(x.get("objective", "")[:100], "muted", True),
+                                    label(x["updated_at"], "muted"),
+                                )
+                                for x in rows[i : i + 2]
+                            ]
+                        )
+                    )
+                return
         search = W.QLineEdit()
         search.setPlaceholderText(self.trn("Search") + " …")
         search.setObjectName("filter")
@@ -295,4 +333,84 @@ class Pages:
         rows = self.owned(key)
         if key == "projects" and self.tab != "All":
             rows = [x for x in rows if x.get("state", "Active") == self.tab]
+        if key == "knowledge":
+            from yulong.product.memory import CATEGORIES
+            from .design import PAGES
+
+            names = dict(zip(PAGES["Knowledge"][2][2:], CATEGORIES))
+            if self.tab == "Inbox":
+                rows = [x for x in rows if x["state"] == "Candidate"]
+            if self.tab in names:
+                rows = [x for x in rows if x["category"] == names[self.tab]]
+            return rows, [
+                "name",
+                "category",
+                "state",
+                "source",
+                "revision",
+                "updated_at",
+            ]
+        if key == "projects":
+            return rows, ["name", "objective", "stage", "active_tasks", "updated_at"]
+        if key == "tasks":
+            return rows, ["name", "state", "mode", "owner", "priority", "updated_at"]
+        if key == "sessions":
+            return rows, ["name", "state", "source", "native_id", "updated_at"]
         return rows, ["name", "state", "updated_at"]
+
+    def board(self, rows):
+        from yulong.product.projects import TRANSITIONS
+        from .forms import form
+
+        owner = self
+
+        class Column(W.QListWidget):
+            def dropEvent(self, event):
+                src = event.source()
+                if not isinstance(src, Column) or not src.currentItem():
+                    return
+                x = src.currentItem().data(C.Qt.UserRole)
+                dest = self.objectName()
+                event.ignore()
+                if dest == x["state"]:
+                    return
+                q = form(
+                    owner,
+                    "Review",
+                    [("reason", "Reason *"), ("result", "Result", "long")],
+                    hint=x["name"]
+                    + " → "
+                    + dest
+                    + " · No running jobs will be stopped.",
+                )
+                if q:
+                    owner.api(
+                        "transition",
+                        dict(
+                            q,
+                            id=x["id"],
+                            project_id=x["project_id"],
+                            base=x["revision"],
+                            state=dest,
+                            confirm=True,
+                        ),
+                    )
+
+        content, layout = panel(True)
+        for state in TRANSITIONS:
+            lane = Column()
+            lane.setObjectName(state)
+            lane.setMinimumWidth(172)
+            lane.setMinimumHeight(320)
+            lane.setDragDropMode(W.QAbstractItemView.DragDrop)
+            lane.setDefaultDropAction(C.Qt.CopyAction)
+            lane.itemClicked.connect(
+                lambda item: self.inspect(item.data(C.Qt.UserRole))
+            )
+            for x in rows:
+                if x["state"] == state:
+                    it = W.QListWidgetItem(x["name"])
+                    it.setData(C.Qt.UserRole, x)
+                    lane.addItem(it)
+            put(layout, self.card(label(state, "bold"), lane))
+        self.content.addWidget(content)

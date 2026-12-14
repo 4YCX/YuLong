@@ -92,7 +92,7 @@ class Window(Operations, W.QMainWindow):
         self.nav.setObjectName("nav")
         self.nav.addItems([f"0{i}   {name}" for i, name in enumerate(PAGES, 1)])
         left.addWidget(self.nav)
-        left.addWidget(label("   私有本机视图\n   v0.0.3", "caption"))
+        left.addWidget(label("   私有本机视图\n   v0.0.4", "caption"))
         main = W.QVBoxLayout()
         layout.addLayout(main, 1)
         main.setContentsMargins(15, 14, 21, 12)
