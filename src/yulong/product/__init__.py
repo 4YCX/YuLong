@@ -4,7 +4,7 @@ import json
 from yulong.core import Error, check, dump, now, uid
 from yulong.reporting.projection import read
 from .store import required, clean, digest, get, exact
-from . import projects, memory, view, infra, services, assets
+from . import projects, memory, view, infra, services, assets, maintenance
 
 READ_OPS = {
     "view",
@@ -20,6 +20,7 @@ READ_OPS = {
     "terminal_target",
     "adapters",
     "preview_handoff",
+    "diagnostics",
     "preview_asset",
     "review_transfer",
 }
@@ -27,6 +28,8 @@ READ_OPS = {
 
 def query(db, q):
     op = q["op"]
+    if op == "diagnostics":
+        return maintenance.diagnostics(db)
     if op == "view":
         return view.view(db, q)
     if op == "ssh_profiles":
@@ -73,6 +76,8 @@ def query(db, q):
 def mutate(db, q):
     op = q["op"]
     pid = q.get("project_id")
+    if op == "backup":
+        return maintenance.backup(db, q)
     if op in ("connect_server", "probe_resource"):
         return (
             infra.connect_server(db, q)
@@ -175,6 +180,7 @@ def execute_request(db, q):
             "environment",
             "readiness",
             "cancel_execution",
+            "backup",
             "index_asset",
             "verify_asset",
             "plan_transfer",

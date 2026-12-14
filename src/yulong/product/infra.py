@@ -434,6 +434,7 @@ def detach_env(db, pid, q):
 
 def readiness(db, pid, q):
     env = get(db, "environment", required(q, "id"), pid)
+    check(env["state"] == "Active", "ENVIRONMENT_UNAVAILABLE")
     checks = []
     ts = now()
     rid = env.get("resource_id")
@@ -941,6 +942,7 @@ def terminal_target(db, pid, q):
     elif pid and not rid:
         proj = get(db, "project", pid, pid)
         rid = proj.get("resource_id")
+        check(proj["state"] != "Unregistered", "PROJECT_UNAVAILABLE")
         workdir = proj.get("root") or str(Path.home())
     if not rid:
         wd = workdir or str(Path.home())

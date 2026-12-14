@@ -84,7 +84,8 @@ class TerminalView(W.QPlainTextEdit):
 
 
 class PtySession(W.QWidget):
-    def __init__(self, ui, title, argv, cwd):
+    def __init__(self, ui, title, argv, cwd, target=None):
+        self.target = target
         super().__init__()
         self.ui = ui
         self.title = title
@@ -101,7 +102,7 @@ class PtySession(W.QWidget):
         self.find = W.QLineEdit()
         self.find.setPlaceholderText(ui.trn("Search"))
         self.find.setMaximumWidth(150)
-        self.reconnect_btn = ui.btn("Reconnect", self.start, "link")
+        self.reconnect_btn = ui.btn("Reconnect", self.reconnect, "link")
         self.reconnect_btn.hide()
         bar = ui.row(
             self.status,
@@ -137,7 +138,7 @@ class PtySession(W.QWidget):
                 stdin=slave,
                 stdout=slave,
                 stderr=slave,
-                preexec_fn=os.setsid,
+                start_new_session=True,
                 close_fds=True,
                 env={**os.environ, "TERM": "xterm-256color"},
             )
@@ -226,6 +227,18 @@ class PtySession(W.QWidget):
     def pop_out(self):
         if self.popped is None:
             dlg = W.QDialog(self.ui)
+            idx = self.ui.term_tabs.indexOf(self)
+            self.ui.term_tabs.removeTab(idx)
+            self.ui.detached_terms.add(self)
+
+            def restore(*_):
+                self.ui.detached_terms.discard(self)
+                n = self.ui.term_tabs.addTab(self, self.title[:28])
+                self.ui.term_tabs.setCurrentIndex(n)
+                self.popped = None
+                dlg.deleteLater()
+
+            dlg.finished.connect(restore)
             dlg.setWindowTitle(self.title)
             dlg.resize(860, 520)
             box = W.QVBoxLayout(dlg)
@@ -233,7 +246,24 @@ class PtySession(W.QWidget):
             self.popped = dlg
             dlg.show()
 
+    def checked(self, fn):
+        if not self.target:
+            return fn()
+
+        def verified(info):
+            if info["argv"] != self.argv or info["cwd"] != self.cwd:
+                return self.ui.error("Target changed · open a new terminal")
+            fn()
+
+        self.ui.request(["desk"], verified, self.target)
+
+    def reconnect(self):
+        self.checked(self.start)
+
     def open_external(self):
+        self.checked(self.external)
+
+    def external(self):
         term = shutil.which("x-terminal-emulator") or shutil.which("gnome-terminal")
         if not term:
             self.ui.error("No external terminal emulator found")

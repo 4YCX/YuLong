@@ -185,6 +185,8 @@ class Desktop(Actions, Pages, W.QMainWindow):
             if code:
                 if not write and not self.data:
                     self.ready = False
+                    self.alert.setText("Core unavailable")
+                    self.draw()
                 self.error(
                     response.get("error", "CORE_UNAVAILABLE")
                     + "   ·   "
@@ -248,8 +250,23 @@ class Desktop(Actions, Pages, W.QMainWindow):
             p = self.root / "desktop-layout.json"
             if not p.is_symlink() and p.stat().st_size < 1048576:
                 d = json.loads(p.read_bytes())
-                self.layouts = d["layouts"]
-                self.prefs = d["prefs"]
+                from .preferences import validated, schedule
+
+                self.prefs = validated(d["prefs"])
+                if not isinstance(d["layouts"], dict):
+                    raise ValueError
+                self.layouts = {
+                    k: v
+                    for k, v in d["layouts"].items()
+                    if isinstance(v, dict)
+                    and all(isinstance(v.get(n, 0), int) for n in ("height", "width"))
+                    and (
+                        not v.get("resume")
+                        or isinstance(v["resume"], list)
+                        and len(v["resume"]) == 3
+                    )
+                }
+                schedule(self)
                 self.theme()
                 if self.prefs.get("startup") == "Restore":
                     pid = d.get("last")
@@ -430,7 +447,7 @@ class Desktop(Actions, Pages, W.QMainWindow):
                 nav(n)
             if projects:
                 section("Recent projects")
-                for p in [x for x in projects if x.get("state") != "Archived"][:8]:
+                for p in [x for x in projects if x.get("state") == "Active"][:8]:
                     nav(
                         ("★ " if p.get("pinned") else "") + p["name"][:19],
                         lambda p=p: self.open_project(p["id"]),
@@ -463,7 +480,18 @@ class Desktop(Actions, Pages, W.QMainWindow):
         )
         self.content.addWidget(label(self.trn(subtitle), "muted", True))
         if not self.ready:
-            self.content.addWidget(label("Loading …", "muted"))
+            self.content.addWidget(
+                label(
+                    "Loading …"
+                    if not self.alert.text()
+                    else "Core unavailable · check the state directory and refresh",
+                    "muted",
+                )
+            )
+            if self.route == "Settings":
+                self.content.addWidget(
+                    label("YuLong 0.0.4 · " + str(self.root), "muted", True)
+                )
         else:
             if tabs:
                 if self.tab not in tabs:
@@ -482,6 +510,16 @@ class Desktop(Actions, Pages, W.QMainWindow):
                         else None
                     )
                     self.content.addWidget(t)
+            if self.data.get("partial"):
+                self.content.addWidget(
+                    label(
+                        "Partial view · "
+                        + ", ".join(self.data["partial"])
+                        + " · use desk pagination for more",
+                        "muted",
+                        True,
+                    )
+                )
             self.render_page()
         self.content.addStretch()
         for text, dest in [
@@ -574,6 +612,33 @@ class Desktop(Actions, Pages, W.QMainWindow):
                     True,
                 ),
             )
+            if item.get("kind") == "resource":
+                profile = item.get("profile") or {}
+                gpu = profile.get("gpu") or {}
+                put(
+                    self.details,
+                    label(
+                        "CPU · "
+                        + str(profile.get("cpu_count") or "Unknown")
+                        + "   /   "
+                        + str(item.get("capacity") or "—")
+                        + " slots",
+                        "bold",
+                        True,
+                    ),
+                    label(
+                        "GPU · "
+                        + str(gpu.get("source") or "Unknown")
+                        + "   "
+                        + str(item.get("updated_at") or ""),
+                        "muted",
+                        True,
+                    ),
+                )
+                if gpu.get("fields"):
+                    put(self.details, label(" · ".join(gpu["fields"]), "muted", True))
+                for line in gpu.get("snapshot") or ["Unknown"]:
+                    put(self.details, label(line, "bold", True))
             self.item_actions(self.details, item)
             put(
                 self.details,
@@ -653,6 +718,16 @@ class Desktop(Actions, Pages, W.QMainWindow):
             self.error("Waiting for Core …")
             e.ignore()
             return
+        if self.prefs.get("close_notice", False) and self.active():
+            from .forms import confirm
+
+            if not confirm(
+                self,
+                "Close Window",
+                "Independent jobs continue. A separate workflow window controls new dispatch and must be closed separately. Close the workspace?",
+            ):
+                e.ignore()
+                return
         if not self.close_tools():
             e.ignore()
             return

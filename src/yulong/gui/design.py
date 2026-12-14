@@ -109,6 +109,95 @@ Workspace|工作区
 Project Space|项目空间
 Current project|当前项目
 Recent projects|最近项目
+GPU inventory|GPU 设备
+Knowledge review|待审查的知识条目
+Open|待处理
+InProgress|进行中
+Todo|待办
+Manual|手工
+External|外部
+Decision|决策
+Finding|发现
+Unknown|未知
+Reports|报告
+Name|名称
+Category|分类
+Health|健康
+Usage label|用量
+Auth state|认证状态
+Provider|提供方
+Level|级别
+Revision|版本
+State|状态
+Location count|位置数
+Size bytes|大小（字节）
+Resource unreachable|资源不可达
+Current objective, working context and next steps.|项目目标、工作现场与下一步。
+Experiment definitions and independent runs.|管理实验和独立运行。
+Persistent project memory, evidence and decisions.|记录项目知识、证据和决策。
+Your projects. Your resources. Your progress.|继续项目，查看需要处理的事项。
+Register a tool or a manual service. Sign-in is optional.|可登记外部工具或手工服务，无需先登录。
+Index a file by reference. The original stays in place.|仅登记文件索引，保留原件。
+Start with a task or a standalone session.|可创建任务，也可直接建立独立会话。
+Use a trusted SSH profile for your first connection.|使用可信 SSH 配置连接服务器。
+Group managed or external runs in an experiment.|将受管和外部运行归入实验。
+Add an existing local or SSH workspace.|关联现有的本机目录或 SSH 工作目录。
+Projects can start without Git, servers or AI.|无需 Git、服务器或 AI 账户即可创建项目。
+Record usage|登记用量
+Manual|手动
+Edit objective|编辑目标
+Type|类型
+Source|来源
+Mode|方式
+Updated at|更新时间
+Priority|优先级
+Owner|负责人
+Open project|进入项目
+Review|审查
+All projects|所有项目
+Active|活跃
+Candidate|候选
+Confirm|确认
+Reject|拒绝
+Defer|稍后处理
+Theme|主题
+System|跟随系统
+Dark|深色
+Light|浅色
+On startup|启动时
+Language|语言
+Shortcuts|快捷键
+Edit shortcuts|编辑快捷键
+Text size|文字大小
+Density|界面密度
+Compact|紧凑
+Comfortable|舒适
+Panels|面板
+Reset layout|重置布局
+Local database|本地数据库
+Preferences|偏好设置
+Export preferences|导出偏好
+Import preferences|导入偏好
+Back up metadata|备份元数据
+Check and export|检查并导出
+External tools|外部工具
+Changes apply immediately.|更改即时生效。
+Preferences apply to this workspace.|偏好设置保存在当前工作区。
+Review package|查看交接包
+Prepare package|生成交接包
+Edit|修改
+Add location|添加位置
+Preview asset|预览资产
+Verify locations|核验位置
+Record finding|记录发现
+Manage your long-lived project workspaces.|管理项目、目标和工作现场。
+Observe executions and events across projects.|查看各项目的执行与事件。
+Global inventory, connections and historical instances.|管理计算资源、连接与历史实例。
+Connect independent, user-authorized AI services.|连接经你授权的独立 AI 服务。
+Preferences, permissions and diagnostics.|管理偏好、权限和诊断。
+Metadata, provenance and locations. Files stay at their source.|查看元数据、来源与位置。原文件保留在来源处。
+Project environments, readiness and migration.|管理项目环境、就绪检查与迁移。
+Tasks, sessions and reviewed results.|跟踪任务、会话和已审查的结果。
 New Project|新建项目
 New Task|新建任务
 Connect Server|连接服务器

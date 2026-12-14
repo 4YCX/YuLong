@@ -178,6 +178,8 @@ def _legacy_assets(db, pid):
 def view(db, q):
     d = dict(
         version=1,
+        db_bytes=db.one("PRAGMA page_count")["page_count"]
+        * db.one("PRAGMA page_size")["page_size"],
         as_of=now(),
         time=datetime.now().strftime("%H:%M:%S"),
         observation="local",

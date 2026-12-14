@@ -276,3 +276,48 @@ def test_asset_register_and_migration_bridge(qt, tmp_path):
     assert child.project.currentData() == pid and child.view.currentIndex() == 4
     child.close()
     w.close()
+
+
+def test_settings_and_chinese_scale(qt, tmp_path):
+    from yulong.gui.preferences import validated
+    from yulong.gui.design import PAGES
+
+    w = Desktop(tmp_path)
+    w.show()
+    idle(w)
+    w.resize(1024, 640)
+    for tab in PAGES["Settings"][2]:
+        w.go("Settings", tab=tab)
+        assert w.tab == tab
+        QTest.qWait(30)
+
+    def select(tab, key, i):
+        w.go("Settings", tab=tab)
+        QTest.qWait(25)
+        b = next(
+            x for x in w.findChildren(W.QComboBox, "setting_" + key) if x.isVisible()
+        )
+        b.activated.emit(i)
+
+    select("General", "language", 1)
+    select("Appearance", "theme", 2)
+    select("Appearance", "scale", 3)
+    select("Appearance", "density", 1)
+    select("Background Services", "poll", 1)
+    w.close()
+    w = Desktop(tmp_path)
+    w.show()
+    idle(w)
+    assert w.dark and w.trn("Settings") == "设置" and w.prefs["density"] == "Compact"
+    assert w.local_poll.isActive() and w.prefs["scale"] == 1.5
+    w.resize(1024, 640)
+    w.go("Settings", tab="Appearance")
+    QTest.qWait(100)
+    assert w.width() == 1024
+    if root := os.getenv("YL_CAPTURE"):
+        w.grab().save(str(Path(root) / "Settings-ZH-150.png"))
+    with pytest.raises(ValueError):
+        validated({"utility": "Ctrl+B"})
+    with pytest.raises(ValueError):
+        validated({"scale": 55})
+    w.close()

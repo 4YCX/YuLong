@@ -4,7 +4,18 @@ from .design import W, panel, put, label
 
 def value(x, k):
     v = x.get(k)
+    if k.endswith("_at") and v:
+        return stamp(v)
     return "—" if v is None or v == "" else str(v)
+
+
+def stamp(text):
+    from datetime import datetime
+
+    try:
+        return datetime.fromisoformat(text).astimezone().strftime("%m-%d  %H:%M")
+    except (ValueError, TypeError):
+        return str(text or "")
 
 
 class Pages:
@@ -52,7 +63,7 @@ class Pages:
         )
 
     def home(self):
-        projects = [p for p in self.data["projects"] if p.get("state") != "Archived"]
+        projects = [p for p in self.data["projects"] if p.get("state") == "Active"]
         self.section("Continue Working", "All projects", lambda: self.go("Projects"))
         if not projects:
             self.content.addWidget(
@@ -90,7 +101,7 @@ class Pages:
                             for v in [
                                 p.get("stage"),
                                 p.get("objective"),
-                                p.get("updated_at"),
+                                stamp(p.get("updated_at")),
                             ]
                             if v
                         )[:180],
@@ -121,7 +132,9 @@ class Pages:
                     for n, v, r in [
                         (
                             "Servers",
-                            self.resources_count().split(" Servers")[0],
+                            self.resources_count().split(" " + self.trn("Servers"))[0]
+                            if self.data.get("resources")
+                            else self.trn("Not configured"),
                             "Resources",
                         ),
                         (
@@ -132,7 +145,7 @@ class Pages:
                             "AI Services",
                         ),
                         (
-                            "GPU Usage",
+                            "GPU inventory",
                             self.data.get("gpu", self.trn("Unknown")),
                             "Resources",
                         ),
@@ -146,8 +159,8 @@ class Pages:
             self.card(
                 *[
                     self.row(
-                        label(x.get("name", "")[:42], "bold", True),
-                        label(str(x.get("state", "")), "muted"),
+                        label(self.trn(x.get("name", "")[:42]), "bold", True),
+                        label(self.trn(str(x.get("state", ""))), "muted"),
                         None,
                         self.btn("Review", lambda x=x: self.inspect(x), "link"),
                     )
@@ -293,9 +306,10 @@ class Pages:
         t.setShowGrid(False)
         t.setWordWrap(False)
         t.setMinimumHeight(265)
-        t.horizontalHeader().setDefaultSectionSize(165)
+        t.horizontalHeader().setDefaultSectionSize(123)
+        t.setHorizontalScrollMode(W.QAbstractItemView.ScrollPerPixel)
         t.horizontalHeader().setStretchLastSection(True)
-        t.setColumnWidth(0, 245)
+        t.setColumnWidth(0, 211)
         if self.route == "AI Services" and self.tab == "Configured":
             for i, size in enumerate((148, 135, 56, 96, 108, 108, 130)):
                 t.setColumnWidth(i, size)
@@ -305,17 +319,76 @@ class Pages:
         t.setRowCount(len(rows))
         for i, x in enumerate(rows):
             for j, k in enumerate(cols):
-                cell = W.QTableWidgetItem(value(x, k))
+                cell = W.QTableWidgetItem(
+                    self.trn(value(x, k))
+                    if k in ("state", "mode", "category", "observation", "health")
+                    else value(x, k)
+                )
                 cell.setToolTip(value(x, k)[:1000])
                 t.setItem(i, j, cell)
         t.cellClicked.connect(lambda i, j: self.inspect(rows[i]))
         t.cellActivated.connect(lambda i, j: self.open_item(rows[i]))
-        search.textChanged.connect(
-            lambda q: [
-                t.setRowHidden(i, q.casefold() not in str(x).casefold())
-                for i, x in enumerate(rows)
-            ]
-        )
+        if self.route == "Activity" and self.tab != "Events":
+            search.textChanged.connect(self.activity_filter)
+        else:
+            search.textChanged.connect(
+                lambda q: [
+                    t.setRowHidden(i, q.casefold() not in str(x).casefold())
+                    for i, x in enumerate(rows)
+                ]
+            )
+        if not rows:
+            choices = {
+                "AI Services": (
+                    "Add Service",
+                    "Register a tool or a manual service. Sign-in is optional.",
+                ),
+                "Assets": (
+                    "Register Asset",
+                    "Index a file by reference. The original stays in place.",
+                ),
+                "Work": (
+                    ("New Task" if self.tab == "Tasks" else "New Session"),
+                    "Start with a task or a standalone session.",
+                ),
+                "Resources": (
+                    "Connect Server",
+                    "Use a trusted SSH profile for your first connection.",
+                ),
+                "Experiments": (
+                    "New Experiment",
+                    "Group managed or external runs in an experiment.",
+                ),
+                "Environments": (
+                    "Attach Resource",
+                    "Add an existing local or SSH workspace.",
+                ),
+                "Projects": (
+                    "New Project",
+                    "Projects can start without Git, servers or AI.",
+                ),
+            }
+            t.setMinimumHeight(44)
+            t.setMaximumHeight(48)
+            if self.route in choices and self.tab in (
+                "Configured",
+                "All",
+                "Tasks",
+                "Sessions",
+                "Compute",
+                "Experiments",
+                "Environments",
+                "Active",
+            ):
+                title, hint = choices[self.route]
+                self.content.addWidget(
+                    self.card(
+                        self.title("No matching records"),
+                        label(self.trn(hint), "muted", True),
+                        self.row(self.action(title), None),
+                    )
+                )
+                return
         if self.route == "Knowledge":
             from .design import PAGES
 
@@ -378,6 +451,7 @@ class Pages:
                     t_ok = txt in str(x).casefold()
                     self.table.setRowHidden(i, not (p_ok and s_ok and t_ok))
 
+            self.activity_filter = lambda *_: apply_filters()
             proj.currentIndexChanged.connect(lambda *_: apply_filters())
             st.currentIndexChanged.connect(lambda *_: apply_filters())
             widgets.extend([proj, st])
@@ -486,9 +560,9 @@ class Pages:
         update_cmp()
 
     def settings_page(self):
-        self.content.addWidget(
-            self.card(self.title(self.tab), self.btn("Theme", self.cycle))
-        )
+        from .preferences import settings
+
+        settings(self)
 
     def records(self):
         if self.route == "Activity":
@@ -583,7 +657,7 @@ class Pages:
                     "state",
                     "updated_at",
                 ]
-            return self.owned("environments"), [
+            return [e for e in self.owned("environments") if e["state"] == "Active"], [
                 "name",
                 "workdir",
                 "readiness",

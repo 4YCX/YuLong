@@ -783,18 +783,20 @@ class Actions(Work):
         win.nav.setCurrentRow(page)
 
     def open_terminal(self, kw=None):
+        target = dict(op="terminal_target", **(kw or {"project_id": self.pid}))
+
         def ready(info):
             if self.utility.isHidden():
                 self.toggle_tools()
             self.tabs.setCurrentIndex(0)
-            sess = PtySession(self, info["label"], info["argv"], info["cwd"])
+            sess = PtySession(self, info["label"], info["argv"], info["cwd"], target)
             idx = self.term_tabs.addTab(sess, info["label"][:28])
             self.term_tabs.setCurrentIndex(idx)
 
         self.request(
             ["desk"],
             ready,
-            dict(op="terminal_target", **(kw or {"project_id": self.pid})),
+            target,
         )
 
     def open_logs(self, x):
@@ -920,6 +922,7 @@ class Actions(Work):
             choices[lst.currentItem().data(C.Qt.UserRole)][1]()
 
     def setup_tools(self):
+        self.detached_terms = set()
         self.tabs = W.QTabWidget()
         term_box = W.QWidget()
         tl = W.QVBoxLayout(term_box)
@@ -971,6 +974,7 @@ class Actions(Work):
             if isinstance(self.term_tabs.widget(i), PtySession)
             and self.term_tabs.widget(i).is_running()
         ]
+        active.extend(t for t in self.detached_terms if t.is_running())
         if active and not confirm(
             self,
             "Close Window",
